@@ -44,7 +44,6 @@ import type * as members from "../members.js";
 import type * as messages from "../messages.js";
 import type * as outbox from "../outbox.js";
 import type * as outboxSend from "../outboxSend.js";
-import type * as spikes_mastraAgent from "../spikes/mastraAgent.js";
 import type * as spikes_photonSend from "../spikes/photonSend.js";
 import type * as wishlist from "../wishlist.js";
 
@@ -91,7 +90,6 @@ declare const fullApi: ApiFromModules<{
   messages: typeof messages;
   outbox: typeof outbox;
   outboxSend: typeof outboxSend;
-  "spikes/mastraAgent": typeof spikes_mastraAgent;
   "spikes/photonSend": typeof spikes_photonSend;
   wishlist: typeof wishlist;
 }>;

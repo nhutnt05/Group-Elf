@@ -9,7 +9,7 @@ Verified 2026-12-19 against Photon **Stable 1.0** (`spectrum-ts` 12.18.0) and `@
 | G1 | Group + DM messages reach a public webhook in Convex? | **YES by docs + local test; live test PENDING** | Signed fake delivery → `200`; forged → `401 signature-mismatch`; 10-min-old → `401 stale-timestamp`; delivery logged with ids masked. Live group delivery not yet seen (needs a line in a real group, see risk R1). |
 | G2 | Send from a Convex `"use node"` action? | **YES by docs (Photon tested it); ours PENDING live** | `spectrum-ts` bundles and runs in a Convex Node action; locally it stops at the credential check (`Cloud iMessage requires projectId and projectSecret`). Photon's own `@spectrum-ts/convex` README records a gRPC send from a Convex Node action that reached Spectrum Cloud. |
 | G3 | Voice notes come with downloadable bytes? | **YES by docs; live PENDING** | Webhook carries `content.type: "voice"` with an `id`; bytes via `imessage(app).getAttachment(id, space.phone).read()`. Spike stores them in Convex file storage for AssemblyAI. |
-| G4 | `@mastra/core` Agent bundles in a Convex Node action? | **YES (bundle + construct); model call PENDING key** | `npx convex run spikes/mastraAgent:ping` → `{ "constructed": true, "agentName": "GroupElf spike" }`. |
+| G4 | `@mastra/core` Agent bundles in a Convex Node action? | **YES (bundle + model call)** | Day 1: spike `ping` → `{ "constructed": true }` (spike removed since). Day 2: the real agent on the cloud dev deployment, via Mastra Gateway (`mastra/anthropic/claude-opus-5.5`), eval case en01 → `addWishlistItem` with the right args, money quoted. |
 | G5 | Private message to one group member (Secret Santa)? | **YES by docs, with conditions; live PENDING** | DM creation works with the cloud package, but needs the raw sender id at draw time and is outbound-first (deliverability risk). Recommended design: inbound-first, see §3. |
 
 ## 2. Decisions
@@ -52,13 +52,7 @@ Verified 2026-12-19 against Photon **Stable 1.0** (`spectrum-ts` 12.18.0) and `@
 Since Day 2 / P2.1 the webhook is the real ingest path (the Day-1 spike handler was removed); logs carry no ids.
 **G1 + G2:** from your iPhone, DM the line `hi` → expect `[photon] dm text → intro` and the GroupElf intro on the phone (sent by `outboxSend.send`; a failure logs `[outbox] send failed (attempt n): …`). Then make a group (you + one other person + the line) and send `hello elf` → `[photon] group text → queued`, the bilingual welcome with the board link in the group, and a new row in `groups` (dashboard). `@elf privacy` → `→ command` and the privacy notice. (The agent is a stub until P2.2: no reply to normal messages yet.)
 **G3:** send a voice note in the group → `[photon] group audio → queued`; the `messages` row has `attachment.id`. Fetching the bytes is wired in P2.2; to test it now use `spikes/g3-voice.ts` (below).
-**G4:** pick the model/provider (open question), set its key, then:
-   ```
-   npx convex env set OPENAI_API_KEY <key>
-   npx convex run spikes/mastraAgent:run '{"text":"I paid 1tr2 for the turkey","model":"openai/gpt-6-luna"}'
-   ```
-   Pass: `toolCalls` contains `addExpense` with `amountText` `"1tr2"` (text, not a number).
-   Since Day 2 / P2.2 the full check is `npx convex env set AGENT_MODEL <provider/model>` then `npm run eval` (30 cases, score table).
+**G4:** done (see §1). Model through Mastra Gateway: `npx convex env set AGENT_MODEL mastra/<provider>/<model>` + `MASTRA_GATEWAY_API_KEY`, then `npm run eval` (30 cases, score table) or `npx convex run agent/evals:run '{"only":"en01"}'` for one call.
 **G5 (and bridge fallback):** create `spikes/.env.spike` (gitignored) with `SPECTRUM_PROJECT_ID=` and `SPECTRUM_PROJECT_SECRET=`, then
    ```
    npx -y tsx --env-file=spikes/.env.spike spikes/g5-dm.ts
@@ -75,7 +69,7 @@ Record each live result below with the date and the log line.
 | G1 group | | | |
 | G2 | | | |
 | G3 | | | |
-| G4 model call | | | |
+| G4 model call | 2026-12-19 | PASS | `npx convex run agent/evals:run '{"only":"en01"}'` → tool 100% · args 100% · no money invented 100% (`mastra/anthropic/claude-opus-5.5`) |
 | G5 A (bot-opened DM) | | | |
 | G5 B (inbound-first) | | | |
 
@@ -92,4 +86,4 @@ Record each live result below with the date and the log line.
 - Convex Node version — `node_modules/convex/docs/functions/runtimes.mdx`: "By default, all actions ran in the Node.js environment are executed in Node.js 24."
 
 ## 7. Spike files (delete after Day 2 replaces them)
-`convex/spikes/photonSend.ts` (G2, G3), `convex/spikes/mastraAgent.ts` (G4), `spikes/g1-receive.ts`, `spikes/g3-voice.ts`, `spikes/g5-dm.ts`, `spikes/_shared.ts`. Kept as product code: `convex/lib/spectrumSignature.ts` (+ tests), `convex.json`, `convex/convex.config.ts`. Replaced in Day 2 / P2.1: the G1 spike webhook (now `convex/integrations/photonWebhook.ts`); `grpcPeers.ts` moved to `convex/integrations/`.
+`convex/spikes/photonSend.ts` (G2, G3), `spikes/g1-receive.ts`, `spikes/g3-voice.ts`, `spikes/g5-dm.ts`, `spikes/_shared.ts`. Kept as product code: `convex/lib/spectrumSignature.ts` (+ tests), `convex.json`, `convex/convex.config.ts`. Replaced in Day 2 / P2.1: the G1 spike webhook (now `convex/integrations/photonWebhook.ts`); `grpcPeers.ts` moved to `convex/integrations/`. Removed in Day 2: `convex/spikes/mastraAgent.ts` (G4, superseded by `convex/agent/` + evals).
