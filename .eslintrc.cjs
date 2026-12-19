@@ -5,6 +5,7 @@ module.exports = {
     "eslint:recommended",
     "plugin:@typescript-eslint/recommended-type-checked",
     "plugin:react-hooks/recommended",
+    "plugin:@convex-dev/recommended",
   ],
   ignorePatterns: [
     "dist",
@@ -13,6 +14,7 @@ module.exports = {
     "postcss.config.js",
     "tailwind.config.js",
     "vite.config.ts",
+    "vitest.config.ts",
     // shadcn components by default violate some rules
     "src/components/ui",
   ],

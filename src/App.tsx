@@ -1,16 +1,16 @@
-import { Chat } from "@/Chat/Chat";
-import { ChatIntro } from "@/Chat/ChatIntro";
-import { randomName } from "@/Chat/randomName";
 import { Layout } from "@/Layout";
-import { UserMenu } from "@/components/UserMenu";
-import { useState } from "react";
 
+// Placeholder until the board and landing page (docs/04) are built on Day 4.
 export default function App() {
-  const [viewer] = useState(randomName());
   return (
-    <Layout menu={<UserMenu>{viewer}</UserMenu>}>
-      <ChatIntro />
-      <Chat viewer={viewer} />
+    <Layout>
+      <div className="container flex grow flex-col items-center justify-center gap-3 py-16 text-center">
+        <h2 className="text-3xl font-bold">GroupElf 🎄</h2>
+        <p className="max-w-md text-muted-foreground">
+          A holiday assistant for your group chat. The shared board is coming
+          soon.
+        </p>
+      </div>
     </Layout>
   );
 }

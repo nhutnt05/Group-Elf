@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Env files (secrets live in Convex: npx convex env set)
+.env
+.env.*
+!.env.example
+
+# Convex local (anonymous) backend state
+.convex/
+
+# Test coverage
+coverage
