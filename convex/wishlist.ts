@@ -74,7 +74,7 @@ export const add = internalMutation({
       // Price checks themselves land with Firecrawl (Day 3 / P3.2).
       await ctx.db.insert("priceWatches", { itemId, url: args.url.trim(), active: true });
     }
-    await logActivity(ctx, group._id, "🎁", `${speaker?.displayName ?? "Someone"} added “${title}” to ${forMember.displayName}'s wishlist`);
+    await logActivity(ctx, group._id, "🎁", `${speaker?.displayName ?? "Someone"} added “${title}” to ${forMember.displayName}'s wishlist`, args.sourceMessageId);
 
     const budget = budgetMinor !== undefined ? `, budget ${formatAmount(budgetMinor, group.currency, group.locale)}` : "";
     return ok(`Added “${title}” for ${forMember.displayName}${budget}.${who.created ? ` (${forMember.displayName} is new on the board.)` : ""}`);

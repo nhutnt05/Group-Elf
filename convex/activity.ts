@@ -5,8 +5,22 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { type MemberRef } from "./lib/members";
 
-export async function logActivity(ctx: MutationCtx, groupId: Id<"groups">, icon: string, text: string): Promise<void> {
-  await ctx.db.insert("activity", { groupId, icon, text: text.slice(0, 200), createdAt: Date.now() });
+export const VOICE_BADGE = "🎙️";
+
+/**
+ * Writes one feed row. With `sourceMessageId`, a row created from a voice
+ * note starts with 🎙️ (docs/03 §3) — the board shows where it came from.
+ */
+export async function logActivity(
+  ctx: MutationCtx,
+  groupId: Id<"groups">,
+  icon: string,
+  text: string,
+  sourceMessageId?: Id<"messages">,
+): Promise<void> {
+  const source = sourceMessageId ? await ctx.db.get("messages", sourceMessageId) : null;
+  const line = source?.kind === "audio" ? `${VOICE_BADGE} ${text}` : text;
+  await ctx.db.insert("activity", { groupId, icon, text: line.slice(0, 200), createdAt: Date.now() });
 }
 
 export const log = internalMutation({

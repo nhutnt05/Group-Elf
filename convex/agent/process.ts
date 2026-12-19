@@ -6,6 +6,8 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { env, internalAction } from "../_generated/server";
 import { fail, ok, type ToolResult } from "../activity";
+import { transcribeVoiceNote } from "../integrations/assemblyai";
+import { VOICE_FALLBACK } from "../lib/notices";
 import { shouldRespond } from "../lib/respond";
 import { truncateReply } from "../lib/text";
 import { buildAgent, type Executors, MAX_STEPS } from "./mastra";
@@ -21,19 +23,38 @@ export const run = internalAction({
     const c = await ctx.runMutation(internal.agent.data.begin, { messageId });
     if (!c) return null;
 
-    // Voice notes are transcribed in Day 3 / P3.1 (AssemblyAI); until then
-    // there is nothing to act on.
-    if (c.kind === "audio" && !c.text) {
-      await ctx.runMutation(internal.agent.data.finish, { messageId, status: "ignored" });
-      return null;
+    const started = Date.now();
+    let text = c.text;
+    const voice = c.kind === "audio";
+
+    // Voice note → AssemblyAI (docs/03 §3). 30 s budget; on failure one
+    // fallback reply ("can you type it?") and no agent run.
+    if (voice && !text) {
+      const heard = c.attachment
+        ? await transcribeVoiceNote(ctx, messageId, c.attachment)
+        : ({ ok: false, reason: "voice note without attachment id" } as const);
+      if (!heard.ok) {
+        console.warn(`[voice] ${heard.reason}`);
+        await ctx.runMutation(internal.agentRuns.insert, {
+          messageId,
+          input: "[voice note]",
+          toolCalls: [],
+          reply: VOICE_FALLBACK,
+          model: "assemblyai",
+          latencyMs: Date.now() - started,
+          error: heard.reason,
+        });
+        await ctx.runMutation(internal.agent.data.finish, { messageId, status: "failed", reply: VOICE_FALLBACK });
+        return null;
+      }
+      text = heard.text;
     }
-    if (!shouldRespond({ kind: c.kind, text: c.text, urls: c.urls }).respond) {
+    if (!shouldRespond({ kind: c.kind, text, urls: c.urls }).respond) {
       await ctx.runMutation(internal.agent.data.finish, { messageId, status: "ignored" });
       return null;
     }
 
     const model = env.AGENT_MODEL ?? "";
-    const started = Date.now();
     const calls: Call[] = [];
     const base = { groupId: c.groupId, speakerId: c.speakerId, sourceMessageId: c.messageId };
 
@@ -52,7 +73,7 @@ export const run = internalAction({
       };
     const str = (x: unknown) => (typeof x === "string" ? x : undefined);
     // Money guard: an amount the model passes must be in the person's words.
-    const quoted = (amount: string | undefined) => amount === undefined || quotedFrom(amount, c.text);
+    const quoted = (amount: string | undefined) => amount === undefined || quotedFrom(amount, text);
 
     const executors: Executors = {
       addWishlistItem: record("addWishlistItem", async (a) =>
@@ -94,16 +115,16 @@ export const run = internalAction({
       none: record("none", async () => ok("Nothing to do. Stay silent.")),
     };
 
-    const input = buildPrompt(c);
+    const input = buildPrompt({ ...c, text, voice });
     try {
       if (!model) throw new Error("AGENT_MODEL is not set (npx convex env set AGENT_MODEL provider/model)");
       const response = await buildAgent(model, executors).generate(input, { maxSteps: MAX_STEPS });
       const acted = calls.some((call) => call.name !== "none");
-      const text = response.text.trim();
+      const answer = response.text.trim();
       // Silent only when the model chose "none". A tool result or a follow-up
       // question ("how much was it?") without a tool is sent.
-      const silent = calls.length > 0 ? !acted : !text;
-      const reply = !silent && text ? truncateReply(text) : undefined;
+      const silent = calls.length > 0 ? !acted : !answer;
+      const reply = !silent && answer ? truncateReply(answer) : undefined;
       await ctx.runMutation(internal.agentRuns.insert, { messageId, input, toolCalls: calls, reply, model, latencyMs: Date.now() - started });
       await ctx.runMutation(internal.agent.data.finish, { messageId, status: reply || acted ? "done" : "ignored", reply });
     } catch (err) {

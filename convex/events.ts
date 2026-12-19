@@ -43,7 +43,7 @@ export const add = internalMutation({
       hour: "numeric",
       minute: "2-digit",
     }).format(new Date(when.startsAt));
-    await logActivity(ctx, group._id, "📅", `${title} — ${date}`);
+    await logActivity(ctx, group._id, "📅", `${title} — ${date}`, args.sourceMessageId);
     return ok(`Saved “${title}” on ${date}${location ? ` at ${location}` : ""}.`);
   },
 });

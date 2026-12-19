@@ -59,7 +59,7 @@ export const add = internalMutation({
     });
     const amount = formatAmount(amountMinor, group.currency, group.locale);
     const payerName = byId.get(payer)?.displayName ?? "Someone";
-    await logActivity(ctx, group._id, "💸", `${payerName} paid ${amount} for ${description}`);
+    await logActivity(ctx, group._id, "💸", `${payerName} paid ${amount} for ${description}`, args.sourceMessageId);
     return ok(`Saved: ${payerName} paid ${amount} for ${description}, split ${splitAmong.length} ways.`);
   },
 });

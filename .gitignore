@@ -36,3 +36,5 @@ coverage
 
 # Spike output (voice notes etc.)
 spikes/out/
+
+PROMPTS.md

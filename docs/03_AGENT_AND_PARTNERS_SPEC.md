@@ -72,6 +72,9 @@ Target ≥ 90% correct tool, 100% no money invented.
 - Package `assemblyai`, env `ASSEMBLYAI_API_KEY`.
 - Transcribe a short audio URL (Convex storage signed URL); enable language detection (EN/VI). Timeout 30 s → reply "Couldn't hear that one 🙉, can you type it?".
 - Store transcript on the message; show 🎙️ badge + transcript on the board activity.
+- Built Day 3 / P3.1 (`convex/integrations/assemblyai.ts`, called from `agent.process`): Photon `getAttachment(id, line).read()` → `ctx.storage.store` (`messages.audioStorageId`) → `client.transcripts.transcribe({ audio: <storage URL>, speech_models: ["assemblyai-stt-3-7"], language_detection: true }, { pollingInterval: 1000, pollingTimeout: <rest of 30 s> })` → `messages.transcript` → the agent runs on the transcript (prompt marks it as a voice note). STT-3.7 lists `en` and `vi` (docs, supported-languages). The 30 s budget covers fetch + store + transcribe. Fallback reply (bilingual, `VOICE_FALLBACK`) on: timeout, AssemblyAI `error`, empty transcript, `language_confidence` < 0.5, missing key, Photon not finding the attachment. Logged in `agentRuns` with `model: "assemblyai"`.
+- **CAF:** iMessage voice notes are `audio/x-caf`; AssemblyAI docs don't list CAF ("most common audio and video formats — submit your file as-is"). Sent as-is; if the live test shows "Unsupported file format", transcoding is needed (not built).
+- **🎙️ badge:** feed rows written by `wishlist.add`, `expenses.add`, `events.add` start with 🎙️ when their `sourceMessageId` is a voice note. The **transcript itself is not copied into `activity`** (changed from the line above): activity rows survive "forget me", while `messages.transcript` and the audio are deleted by it. The board can show the transcript from the message while it exists (P4.1).
 
 ## 4. Firecrawl — `convex/integrations/firecrawl.ts`
 - Package `@mendable/firecrawl-js`, env `FIRECRAWL_API_KEY`.

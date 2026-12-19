@@ -118,3 +118,11 @@ describe("argMatches and Vietnamese pronouns", () => {
     expect(argMatches("em", "tôi")).toBe(true);
   });
 });
+
+describe("voice notes in the prompt", () => {
+  test("a transcribed voice note is marked as such", () => {
+    const p = buildPrompt({ group: { name: "G", currency: "VND", locale: "vi" }, members: [], speaker: "A", recent: [], text: "tao trả 500k", urls: [], voice: true });
+    expect(p).toContain('Message (voice note, transcribed');
+    expect(p).toContain('"tao trả 500k"');
+  });
+});

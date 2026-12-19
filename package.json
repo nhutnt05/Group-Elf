@@ -27,6 +27,7 @@
     "@radix-ui/react-slot": "^1.0.2",
     "@radix-ui/react-toggle": "^1.0.3",
     "@radix-ui/react-toggle-group": "^1.0.4",
+    "assemblyai": "^4.44.1",
     "chrono-node": "^2.10.3",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",

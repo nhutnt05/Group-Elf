@@ -35,3 +35,25 @@ export async function sendText(spaceId: string, text: string): Promise<void> {
     throw err;
   }
 }
+
+/**
+ * Voice note / attachment bytes. Webhooks carry only the id; the bytes come
+ * from the provider. Doc: https://photon.codes/docs/webhooks/events.md
+ *   "hand the `id` to the provider's `getAttachment`": im.getAttachment(content.id, space.phone)
+ * (Same call as the Day-1 G3 spike.) Returns null if Photon doesn't know the id.
+ */
+export async function readAttachment(
+  attachmentId: string,
+  line?: string,
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; mimeType: string } | null> {
+  const app = await getApp();
+  try {
+    const att = await imessage(app).getAttachment(attachmentId, line);
+    if (!att) return null;
+    return { bytes: new Uint8Array(await att.read()), mimeType: att.mimeType };
+  } catch (err) {
+    appPromise = undefined;
+    await app.stop().catch(() => undefined);
+    throw err;
+  }
+}

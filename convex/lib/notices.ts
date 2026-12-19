@@ -30,4 +30,6 @@ export const FORGOT_NOTICE =
   "🧹 Đã xoá dữ liệu của bạn: wishlist tự thêm, ghi chú, nội dung tin nhắn. Khoản chi được giữ (tên: “Former member”) để số dư của mọi người vẫn đúng. (Done — I forgot you.)";
 export const DM_INTRO =
   "👋 Mình là GroupElf. Mình làm việc trong group chat: thêm mình vào group gia đình nhé. Secret Santa sẽ được báo riêng ở đây. (I work in group chats — add me to your family group.)";
+// docs/03 §3: a voice note we couldn't transcribe within 30 s.
+export const VOICE_FALLBACK = "🙉 Mình nghe không rõ, bạn gõ chữ giúp nhé? (Couldn't hear that one, can you type it?)";
 export const DM_GROUP_ONLY = "Lệnh này dùng trong group nhé: “@elf dừng” / “@elf bật”. (Use this in the group.)";

@@ -13,6 +13,8 @@ export const contextValidator = v.object({
   kind: v.union(v.literal("text"), v.literal("audio"), v.literal("image"), v.literal("other")),
   text: v.string(), // text or transcript ("" if neither yet)
   urls: v.array(v.string()),
+  // Photon voice/attachment id + our line, for fetching the bytes (P3.1).
+  attachment: v.optional(v.object({ id: v.string(), mimeType: v.string(), line: v.optional(v.string()) })),
   group: v.object({ name: v.string(), currency: v.string(), locale: v.union(v.literal("en"), v.literal("vi")), timezone: v.string() }),
   speaker: v.string(),
   members: v.array(v.object({ id: v.string(), displayName: v.string(), aliases: v.array(v.string()) })),
@@ -57,11 +59,31 @@ export const begin = internalMutation({
       kind: msg.kind,
       text: msg.transcript ?? msg.text ?? "",
       urls: msg.urls,
+      attachment: msg.attachment,
       group: { name: group.name, currency: group.currency, locale: group.locale, timezone: group.timezone },
       speaker: names.get(msg.memberId) ?? "Someone",
       members: members.map((m) => ({ id: m._id as string, displayName: m.displayName, aliases: m.aliases })),
       recent,
     };
+  },
+});
+
+/** Stores a voice note's audio and/or transcript on its message (P3.1). */
+export const saveVoice = internalMutation({
+  args: { messageId: v.id("messages"), audioStorageId: v.optional(v.id("_storage")), transcript: v.optional(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, { messageId, audioStorageId, transcript }) => {
+    const msg = await ctx.db.get("messages", messageId);
+    if (!msg) {
+      // The member was forgotten mid-run: don't keep their audio.
+      if (audioStorageId) await ctx.storage.delete(audioStorageId);
+      return null;
+    }
+    await ctx.db.patch("messages", messageId, {
+      ...(audioStorageId ? { audioStorageId } : {}),
+      ...(transcript !== undefined ? { transcript } : {}),
+    });
+    return null;
   },
 });
 

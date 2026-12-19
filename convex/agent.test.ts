@@ -259,3 +259,75 @@ describe("agent begin / finish", () => {
     expect((await rows(t, "agentRuns"))[0]).toMatchObject({ model: "x/y", latencyMs: 12 });
   });
 });
+
+describe("voice notes (P3.1)", () => {
+  async function voiceNote(t: T) {
+    await t.mutation(internal.messages.ingest, {
+      photonSpaceId: SPACE,
+      photonMessageId: `voice${++seq}`,
+      senderHash: await senderHash(SECRET, "+84900000001"),
+      kind: "audio",
+      urls: [],
+      attachment: { id: "att-1", mimeType: "audio/x-caf", line: "shared" },
+    });
+    return (await t.run(async (ctx) => await ctx.db.query("messages").order("desc").first()))!;
+  }
+
+  test("begin hands the attachment to the action; saveVoice stores audio and transcript", async () => {
+    const t = newT();
+    await family(t);
+    const msg = await voiceNote(t);
+    const c = await t.mutation(internal.agent.data.begin, { messageId: msg._id });
+    expect(c).toMatchObject({ kind: "audio", text: "", attachment: { id: "att-1", mimeType: "audio/x-caf", line: "shared" } });
+
+    const storageId = await t.run(async (ctx) => await ctx.storage.store(new Blob(["caf"], { type: "audio/x-caf" })));
+    await t.mutation(internal.agent.data.saveVoice, { messageId: msg._id, audioStorageId: storageId });
+    await t.mutation(internal.agent.data.saveVoice, { messageId: msg._id, transcript: "Tao trả 1tr2 tiền gà tây" });
+    expect(await t.run(async (ctx) => await ctx.db.get("messages", msg._id))).toMatchObject({
+      audioStorageId: storageId,
+      transcript: "Tao trả 1tr2 tiền gà tây",
+    });
+  });
+
+  test("saveVoice for a message that no longer exists deletes the audio", async () => {
+    const t = newT();
+    await family(t);
+    const msg = await voiceNote(t);
+    const storageId = await t.run(async (ctx) => {
+      const id = await ctx.storage.store(new Blob(["caf"]));
+      await ctx.db.delete("messages", msg._id);
+      return id;
+    });
+    await t.mutation(internal.agent.data.saveVoice, { messageId: msg._id, audioStorageId: storageId });
+    expect(await t.run(async (ctx) => await ctx.storage.get(storageId))).toBeNull();
+  });
+
+  test("items created from a voice note show 🎙️ in the feed; typed ones don't", async () => {
+    const t = newT();
+    const f = await family(t);
+    const msg = await voiceNote(t);
+    await t.mutation(internal.expenses.add, { groupId: f.groupId, speakerId: f.linh, sourceMessageId: msg._id, amountText: "1tr2", description: "gà tây" });
+    await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.linh, sourceMessageId: msg._id, forMember: "Mom", title: "khăn" });
+    await t.mutation(internal.events.add, { groupId: f.groupId, speakerId: f.linh, sourceMessageId: msg._id, title: "Noel", whenText: "Dec 24 7pm" });
+    await t.mutation(internal.expenses.add, { groupId: f.groupId, speakerId: f.linh, amountText: "100k", description: "typed" });
+    const feed = await rows(t, "activity");
+    for (const icon of ["💸", "🎁", "📅"]) {
+      const line = feed.find((a) => a.icon === icon && !a.text.includes("typed"))!;
+      expect(line.text.startsWith("🎙️ ")).toBe(true);
+    }
+    expect(feed.find((a) => a.text.includes("typed"))!.text.startsWith("🎙️")).toBe(false);
+  });
+
+  test("forget me deletes the stored voice note audio and transcript", async () => {
+    const t = newT();
+    const f = await family(t);
+    const msg = await voiceNote(t);
+    const storageId = await t.run(async (ctx) => await ctx.storage.store(new Blob(["caf"])));
+    await t.mutation(internal.agent.data.saveVoice, { messageId: msg._id, audioStorageId: storageId, transcript: "secret words" });
+    await t.mutation(internal.members.forget, { memberId: f.linh });
+    expect(await t.run(async (ctx) => await ctx.storage.get(storageId))).toBeNull();
+    const after = (await t.run(async (ctx) => await ctx.db.get("messages", msg._id)))!;
+    expect(after.transcript).toBeUndefined();
+    expect(after.audioStorageId).toBeUndefined();
+  });
+});

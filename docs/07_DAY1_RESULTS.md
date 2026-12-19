@@ -51,7 +51,7 @@ Verified 2026-12-19 against Photon **Stable 1.0** (`spectrum-ts` 12.18.0) and `@
 
 Since Day 2 / P2.1 the webhook is the real ingest path (the Day-1 spike handler was removed); logs carry no ids.
 **G1 + G2:** from your iPhone, DM the line `hi` → expect `[photon] dm text → intro` and the GroupElf intro on the phone (sent by `outboxSend.send`; a failure logs `[outbox] send failed (attempt n): …`). Then make a group (you + one other person + the line) and send `hello elf` → `[photon] group text → queued`, the bilingual welcome with the board link in the group, and a new row in `groups` (dashboard). `@elf privacy` → `→ command` and the privacy notice. (The agent is a stub until P2.2: no reply to normal messages yet.)
-**G3:** send a voice note in the group → `[photon] group audio → queued`; the `messages` row has `attachment.id`. Fetching the bytes is wired in P2.2; to test it now use `spikes/g3-voice.ts` (below).
+**G3:** send a voice note in the group → `[photon] group audio → queued`; since Day 3 / P3.1 the agent fetches the bytes, stores them (`messages.audioStorageId`) and transcribes them (needs `ASSEMBLYAI_API_KEY`); `[voice] …` in the logs means it fell back.
 **G4:** done (see §1). Model through Mastra Gateway: `npx convex env set AGENT_MODEL mastra/<provider>/<model>` + `MASTRA_GATEWAY_API_KEY`, then `npm run eval` (30 cases, score table) or `npx convex run agent/evals:run '{"only":"en01"}'` for one call.
 **G5 (and bridge fallback):** create `spikes/.env.spike` (gitignored) with `SPECTRUM_PROJECT_ID=` and `SPECTRUM_PROJECT_SECRET=`, then
    ```

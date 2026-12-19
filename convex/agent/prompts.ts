@@ -25,6 +25,8 @@ export type PromptContext = {
   recent: Array<{ speaker: string; text: string }>;
   text: string;
   urls: string[];
+  /** The message was a voice note; `text` is its transcript. */
+  voice?: boolean;
 };
 
 /** The user turn: context block + the message (docs/03 §1.2). */
@@ -39,6 +41,6 @@ export function buildPrompt(c: PromptContext): string {
     `Speaker: ${c.speaker}`,
     `Recent messages:\n${recent}`,
     ...(c.urls.length ? [`Links in the message: ${c.urls.join(" ")}`] : []),
-    `Message: "${c.text}"`,
+    c.voice ? `Message (voice note, transcribed — may contain small mishearings): "${c.text}"` : `Message: "${c.text}"`,
   ].join("\n");
 }
