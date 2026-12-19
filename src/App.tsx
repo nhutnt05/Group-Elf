@@ -1,16 +1,28 @@
-import { Layout } from "@/Layout";
+import { useRoute } from "@/lib/router";
+import { BoardPage } from "@/pages/BoardPage";
+import { Landing } from "@/pages/Landing";
+import { SantaPage } from "@/pages/SantaPage";
 
-// Placeholder until the board and landing page (docs/04) are built on Day 4.
+// Routes (docs/04 §1): /, /g/:shareToken (?me=), /santa/:revealToken.
 export default function App() {
-  return (
-    <Layout>
-      <div className="container flex grow flex-col items-center justify-center gap-3 py-16 text-center">
-        <h2 className="text-3xl font-bold">GroupElf 🎄</h2>
-        <p className="max-w-md text-muted-foreground">
-          A holiday assistant for your group chat. The shared board is coming
-          soon.
-        </p>
-      </div>
-    </Layout>
-  );
+  const route = useRoute();
+  switch (route.page) {
+    case "landing":
+      return <Landing />;
+    case "board":
+      return <BoardPage key={route.shareToken} shareToken={route.shareToken} />;
+    case "santa":
+      return <SantaPage revealToken={route.revealToken} />;
+    case "notFound":
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-night px-6 text-center text-cream">
+          <div>
+            <h1 className="text-2xl font-bold">There's no page here</h1>
+            <a href="/" className="mt-4 inline-block text-gold underline underline-offset-4">
+              Go to GroupElf
+            </a>
+          </div>
+        </div>
+      );
+  }
 }

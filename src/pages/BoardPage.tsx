@@ -1,0 +1,268 @@
+import { useQuery } from "convex/react";
+import { useEffect, useMemo, useState } from "react";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
+import { ActivityFeed } from "@/board/ActivityFeed";
+import { BalanceBars } from "@/board/BalanceBars";
+import { BoardHeader } from "@/board/BoardHeader";
+import { Board, type BoardCtx, useBoard, useNewIds } from "@/board/context";
+import { EmptyState, Say } from "@/board/EmptyState";
+import { EventTimeline } from "@/board/EventTimeline";
+import { ExpenseTable } from "@/board/ExpenseTable";
+import { SettleUpList } from "@/board/SettleUpList";
+import { SnowLayer } from "@/board/Snow";
+import { useSnow } from "@/board/useSnow";
+import { WishlistColumn } from "@/board/WishlistColumn";
+import { formatAmount, store } from "@/lib/format";
+import { getParam, setParam } from "@/lib/router";
+
+const TABS = [
+  { id: "wishes", label: "Wishlists", icon: "🎁" },
+  { id: "money", label: "Money", icon: "💸" },
+  { id: "events", label: "Events", icon: "📅" },
+  { id: "activity", label: "Activity", icon: "⚡" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
+const meKey = (token: string) => `groupelf:me:${token}`;
+const HOUR = 60 * 60 * 1000;
+
+/** "Now − 2 h", rounded down to the hour and refreshed hourly: keeps board.events cacheable. */
+function useEventsFrom() {
+  const calc = () => Math.floor(Date.now() / HOUR) * HOUR - 2 * HOUR;
+  const [from, setFrom] = useState(calc);
+  useEffect(() => {
+    const t = window.setInterval(() => setFrom(calc()), 5 * 60 * 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  return from;
+}
+
+export function BoardPage({ shareToken }: { shareToken: string }) {
+  const group = useQuery(api.board.getGroup, { shareToken });
+  const snow = useSnow();
+  const [picked, setPicked] = useState<string | null>(() => getParam("me") ?? store.get(meKey(shareToken)));
+  const [tab, setTab] = useState<Tab>("wishes");
+
+  // Only a member of this group counts as "me"; a stale or foreign id is ignored.
+  const me = (group?.members.find((m) => m.id === picked)?.id ?? null) as Id<"members"> | null;
+  const pick = (id: Id<"members"> | null) => {
+    setPicked(id);
+    store.set(meKey(shareToken), id);
+    setParam("me", id);
+  };
+  useEffect(() => {
+    if (group && me && getParam("me") !== me) setParam("me", me);
+  }, [group, me]);
+  useEffect(() => {
+    if (group) document.title = `${group.name} · GroupElf`;
+  }, [group]);
+
+  const wishlists = useQuery(api.board.wishlists, { shareToken, viewerMemberId: me ?? undefined });
+  const balances = useQuery(api.board.balances, { shareToken });
+  const events = useQuery(api.board.events, { shareToken, from: useEventsFrom() });
+  const activity = useQuery(api.board.activity, { shareToken, limit: 30 });
+
+  const freshItems = useNewIds(useMemo(() => wishlists?.flatMap((c) => c.items.map((i) => i.id)), [wishlists]));
+  const freshExpenses = useNewIds(useMemo(() => balances?.expenses.map((e) => e.id), [balances]));
+  const freshEvents = useNewIds(useMemo(() => events?.map((e) => e.id), [events]));
+  const freshActivity = useNewIds(useMemo(() => activity?.map((a) => a.id), [activity]));
+  const [unseen, setUnseen] = useState(0);
+  useEffect(() => {
+    if (tab === "activity") setUnseen(0);
+    else if (freshActivity.size) setUnseen((n) => n + freshActivity.size);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activity, tab]);
+
+  if (group === undefined) return <BoardSkeleton />;
+  if (group === null) return <BadLink />;
+
+  const ctx: BoardCtx = {
+    shareToken,
+    currency: group.currency,
+    locale: group.locale,
+    timezone: group.timezone,
+    me,
+    members: group.members,
+  };
+
+  return (
+    <Board.Provider value={ctx}>
+      {snow.on && <SnowLayer />}
+      <div className="min-h-screen bg-night text-cream">
+        {group.isDemo && (
+          <p className="bg-gold px-4 py-1.5 text-center text-sm font-medium text-night">Demo board. It resets every hour.</p>
+        )}
+        <div className="mx-auto max-w-6xl">
+          <BoardHeader name={group.name} paused={group.paused} snow={snow} onPick={pick} />
+
+          <nav className="sticky top-0 z-20 border-b border-night-700 bg-night/95 px-2 backdrop-blur sm:px-4">
+            <div role="tablist" aria-label="Board sections" className="flex gap-1 overflow-x-auto">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  role="tab"
+                  id={`tab-${t.id}`}
+                  aria-controls={`panel-${t.id}`}
+                  aria-selected={tab === t.id}
+                  onClick={() => setTab(t.id)}
+                  className="relative flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-sm text-frost transition-colors hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold aria-selected:text-cream"
+                >
+                  <span aria-hidden>{t.icon}</span>
+                  {t.label}
+                  {t.id === "activity" && unseen > 0 && (
+                    <span className="tabular ml-0.5 rounded-full bg-holly px-1.5 text-[11px] font-bold text-cream">{unseen}</span>
+                  )}
+                  {tab === t.id && <span aria-hidden className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-holly" />}
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          <main className="px-4 pb-16 pt-6 sm:px-6">
+            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+              {tab === "wishes" && <WishesPanel wishlists={wishlists} fresh={freshItems} />}
+              {tab === "money" && <MoneyPanel balances={balances} fresh={freshExpenses} />}
+              {tab === "events" && <EventsPanel events={events} fresh={freshEvents} />}
+              {tab === "activity" && <ActivityPanel activity={activity} fresh={freshActivity} />}
+            </div>
+          </main>
+        </div>
+      </div>
+    </Board.Provider>
+  );
+}
+
+type Q<K extends keyof typeof api.board> = (typeof api.board)[K]["_returnType"] | undefined;
+
+function WishesPanel({ wishlists, fresh }: { wishlists: Q<"wishlists">; fresh: Set<string> }) {
+  if (!wishlists) return <Loading />;
+  if (wishlists.every((c) => c.items.length === 0))
+    return (
+      <EmptyState icon="🎁">
+        No wishes yet. Say <Say>@elf Mom wants a red scarf</Say> or paste a product link in your chat.
+      </EmptyState>
+    );
+  return (
+    <div className="flex flex-col gap-8 sm:-mx-6 sm:flex-row sm:overflow-x-auto sm:px-6 sm:pb-4 sm:[scroll-snap-type:x_mandatory]">
+      {wishlists.map((c) => (
+        <WishlistColumn key={c.member.id} member={c.member} items={c.items} fresh={fresh} />
+      ))}
+    </div>
+  );
+}
+
+function MoneyPanel({ balances, fresh }: { balances: Q<"balances">; fresh: Set<string> }) {
+  if (!balances) return <Loading />;
+  if (balances.expenses.length === 0)
+    return (
+      <EmptyState icon="💸">
+        No shared costs yet. Say <Say>@elf I paid 300k for flowers</Say> in your chat.
+      </EmptyState>
+    );
+  return <MoneyBody balances={balances} fresh={fresh} />;
+}
+
+function MoneyBody({ balances, fresh }: { balances: NonNullable<Q<"balances">>; fresh: Set<string> }) {
+  return (
+    <div className="grid gap-10 md:grid-cols-2">
+      <div className="space-y-8">
+        <TotalSpent totalMinor={balances.totalMinor} count={balances.expenses.length} />
+        <section aria-labelledby="h-settle">
+          <h2 id="h-settle" className="mb-3 text-lg font-bold">
+            Settle up
+          </h2>
+          <SettleUpList transfers={balances.transfers} />
+        </section>
+        {balances.nets.length > 0 && (
+          <section aria-labelledby="h-nets">
+            <h2 id="h-nets" className="mb-3 text-lg font-bold">
+              Who's up, who's down
+            </h2>
+            <BalanceBars nets={balances.nets} />
+          </section>
+        )}
+      </div>
+      <section aria-labelledby="h-exp">
+        <h2 id="h-exp" className="mb-1 text-lg font-bold">
+          Expenses
+        </h2>
+        <p className="mb-3 text-xs text-frost">
+          Wrong one? Say <Say>@elf undo</Say> in your chat.
+        </p>
+        <ExpenseTable expenses={balances.expenses} fresh={fresh} />
+      </section>
+    </div>
+  );
+}
+
+function TotalSpent({ totalMinor, count }: { totalMinor: number; count: number }) {
+  const ctx = useBoard();
+  return (
+    <div>
+      <p className="text-sm text-frost">Spent together</p>
+      <p className="tabular text-4xl font-extrabold tracking-tight">{formatAmount(totalMinor, ctx.currency, ctx.locale)}</p>
+      <p className="text-sm text-frost">
+        across {count} {count === 1 ? "expense" : "expenses"}
+      </p>
+    </div>
+  );
+}
+
+function EventsPanel({ events, fresh }: { events: Q<"events">; fresh: Set<string> }) {
+  if (!events) return <Loading />;
+  if (events.length === 0)
+    return (
+      <EmptyState icon="📅">
+        Nothing planned. Say <Say>@elf dinner at grandma's next Saturday 7pm</Say> in your chat.
+      </EmptyState>
+    );
+  return <EventTimeline events={events} fresh={fresh} />;
+}
+
+function ActivityPanel({ activity, fresh }: { activity: Q<"activity">; fresh: Set<string> }) {
+  if (!activity) return <Loading />;
+  if (activity.length === 0)
+    return <EmptyState icon="⚡">Everything GroupElf does in your chat shows up here as it happens.</EmptyState>;
+  return <ActivityFeed rows={activity} fresh={fresh} />;
+}
+
+function Loading() {
+  return (
+    <div className="space-y-3" aria-busy="true" aria-label="Loading">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="h-20 rounded-2xl bg-night-800 motion-safe:animate-pulse" />
+      ))}
+    </div>
+  );
+}
+
+function BoardSkeleton() {
+  return (
+    <div className="min-h-screen bg-night px-4 pt-16 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <div className="h-10 w-2/3 rounded-xl bg-night-800 motion-safe:animate-pulse" />
+        <div className="mt-8">
+          <Loading />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BadLink() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-night px-6 text-center text-cream">
+      <div className="max-w-sm">
+        <p aria-hidden className="text-4xl">
+          🧝
+        </p>
+        <h1 className="mt-4 text-2xl font-bold">This board link doesn't open a board</h1>
+        <p className="mt-2 text-frost">Copy the link again from the GroupElf welcome message in your chat.</p>
+        <a href="/" className="mt-6 inline-block text-sm text-gold underline underline-offset-4">
+          What is GroupElf?
+        </a>
+      </div>
+    </div>
+  );
+}

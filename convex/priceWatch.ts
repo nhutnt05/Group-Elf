@@ -39,7 +39,7 @@ const recordResultValidator = v.object({
 
 const watchable = (item: Doc<"wishlistItems"> | null) => !!item && (item.status === "open" || item.status === "claimed");
 
-/** Active watches due for a check, oldest first. */
+/** Active watches due for a check, oldest first. Demo groups are never scraped by the cron. */
 export const due = internalQuery({
   args: { now: v.number() },
   returns: v.array(v.id("priceWatches")),
@@ -48,11 +48,17 @@ export const due = internalQuery({
       .query("priceWatches")
       .withIndex("by_active", (q) => q.eq("active", true))
       .collect();
-    return active
+    const stale = active
       .filter((w) => (w.lastCheckedAt ?? 0) <= now - RECHECK_AFTER_MS)
-      .sort((a, b) => (a.lastCheckedAt ?? 0) - (b.lastCheckedAt ?? 0))
-      .slice(0, BATCH)
-      .map((w) => w._id);
+      .sort((a, b) => (a.lastCheckedAt ?? 0) - (b.lastCheckedAt ?? 0));
+    const ids: Id<"priceWatches">[] = [];
+    for (const w of stale) {
+      if (ids.length >= BATCH) break;
+      const item = await ctx.db.get("wishlistItems", w.itemId);
+      const group = item ? await ctx.db.get("groups", item.groupId) : null;
+      if (!group?.isDemo) ids.push(w._id);
+    }
+    return ids;
   },
 });
 

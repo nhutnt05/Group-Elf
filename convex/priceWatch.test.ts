@@ -336,3 +336,10 @@ describe("a link in a message → wishlist.add with the scrape", () => {
     expect((await add(t, s, { title: "Lamp", url: "javascript:alert(1)" })).ok).toBe(false);
   });
 });
+
+test("priceWatch.due skips demo groups", async () => {
+  const t = newT();
+  const s = await setup(t, { isDemo: true });
+  expect(await t.query(internal.priceWatch.due, { now: Date.now() })).toEqual([]);
+  void s;
+});

@@ -34,3 +34,11 @@ Stack: Vite + React + TypeScript + Tailwind + `convex/react`. Mobile-first (peop
 - Lighthouse mobile ≥ 90 performance/accessibility on `/g/demo`.
 - No phone numbers, emails, or Santa assignments in any network response (check in DevTools).
 - Works on iPhone Safari width 375 px.
+
+## 6. Implementation notes (Day 4 / P4.1)
+- Routing: a 30-line `src/lib/router.ts` (no router dependency) for `/`, `/g/:shareToken`, `/santa/:revealToken`. `?me=` and localStorage `groupelf:me:<token>` hold the "I am…" choice (localStorage wrapped in try/catch).
+- Board: `src/pages/BoardPage.tsx` + `src/board/*` (BoardHeader, MemberPicker, WishlistColumn, ItemCard, PriceSparkline, BalanceBars, SettleUpList, ExpenseTable, EventTimeline, ActivityFeed, SnowToggle/SnowLayer, SyncedDot, EmptyState). Wish cards are paper gift tags on a red string (the one decorative idea); everything else stays plain on navy.
+- New rows (wishes, expenses, events, activity) slide in with a gold glow only when they arrive after the first load; `motion-safe` everywhere, snow off by default and disabled under reduced motion. The Activity tab shows a count of rows that arrived while you were on another tab.
+- Simulated prices show a "Simulated price drop" pill on the card; the sparkline caption names the sources (firecrawl / anchor / simulated).
+- Not built yet: 🧠 Memory tab (needs Supermemory, SHOULD), landing video + "Try it now" chat (P4.3), `/admin` (WorkOS), Composio sync badge, expense undo button (admin only; the chat "@elf undo" works).
+- `tsconfig.app.json` includes `convex/` (tests excluded) because the app imports `convex/_generated/api` and `convex/lib/money.ts`.

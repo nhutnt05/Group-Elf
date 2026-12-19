@@ -28,5 +28,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "convex"],
+  "exclude": ["convex/**/*.test.ts", "convex/test.setup.ts"]
 }

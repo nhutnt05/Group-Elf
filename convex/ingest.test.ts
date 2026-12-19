@@ -180,7 +180,7 @@ describe("privacy", () => {
 
     const board = await t.query(api.board.getGroup, { shareToken: group.shareToken });
     expect(board).not.toBeNull();
-    expect(Object.keys(board!).sort()).toEqual(["currency", "locale", "members", "name", "paused"]);
+    expect(Object.keys(board!).sort()).toEqual(["currency", "isDemo", "locale", "members", "name", "paused", "timezone"]);
     for (const m of board!.members) expect(Object.keys(m).sort()).toEqual(["displayName", "id"]);
     const json = JSON.stringify(board);
     expect(json).not.toContain("senderHash");

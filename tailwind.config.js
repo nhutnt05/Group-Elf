@@ -19,6 +19,14 @@ export default {
     },
     extend: {
       colors: {
+        // docs/04 §3 festive tokens
+        night: { DEFAULT: "#0F172A", 800: "#1E293B", 700: "#334155" },
+        cream: { DEFAULT: "#FBF5E9", 200: "#F3E8D2" },
+        holly: "#E11D48",
+        pine: "#16A34A",
+        gold: "#F59E0B",
+        frost: "#94A3B8",
+        ink: "#1E293B",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -58,7 +66,14 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      fontFamily: {
+        sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+      },
       keyframes: {
+        glow: {
+          from: { boxShadow: "0 0 0 3px rgb(245 158 11 / 0.85)" },
+          to: { boxShadow: "0 0 0 3px rgb(245 158 11 / 0)" },
+        },
         "accordion-down": {
           from: { height: "0" },
           to: { height: "var(--radix-accordion-content-height)" },
@@ -69,6 +84,7 @@ export default {
         },
       },
       animation: {
+        glow: "glow 2.4s ease-out forwards",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
       },

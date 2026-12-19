@@ -52,6 +52,7 @@ import type * as outbox from "../outbox.js";
 import type * as outboxSend from "../outboxSend.js";
 import type * as priceWatch from "../priceWatch.js";
 import type * as priceWatchRun from "../priceWatchRun.js";
+import type * as santa from "../santa.js";
 import type * as spikes_photonSend from "../spikes/photonSend.js";
 import type * as wishlist from "../wishlist.js";
 
@@ -106,6 +107,7 @@ declare const fullApi: ApiFromModules<{
   outboxSend: typeof outboxSend;
   priceWatch: typeof priceWatch;
   priceWatchRun: typeof priceWatchRun;
+  santa: typeof santa;
   "spikes/photonSend": typeof spikes_photonSend;
   wishlist: typeof wishlist;
 }>;

@@ -217,18 +217,19 @@ agentRuns: defineTable({
 ## 3. Public queries (board) — all take `shareToken`, return no phone ids
 | Function | Returns |
 |---|---|
-| `board.getGroup({shareToken})` | name, currency, locale, paused, members `{id, displayName}` (non-bot). `returns` validator enforces it |
-| `board.wishlists({shareToken, viewerMemberId?})` | items grouped by recipient; if `viewerMemberId` equals recipient, hide `claimedByMemberId` and show claimed items as open (surprise protection) |
-| `board.balances({shareToken})` | expenses list, per-member net, settle-up transfers |
-| `board.events({shareToken})` | upcoming events |
-| `board.activity({shareToken, limit})` | latest feed items |
-| `board.priceHistory({shareToken, itemId})` | snapshots for sparkline |
-| `santa.reveal({revealToken})` | receiver display name + budget only |
+| `board.getGroup({shareToken})` | name, currency, locale, timezone, paused, isDemo, members `{id, displayName}` (non-bot, not forgotten). `returns` validator enforces it |
+| `board.wishlists({shareToken, viewerMemberId?})` | items grouped by recipient (one column per member, join order; removed items left out). **Surprise protection:** claims (status claimed/bought, claimer name) are shown only to a viewer who picked "I am…" and is not the recipient; the recipient **and anyone who hasn't picked** see every wish as open. Per item also: `dropPercent` (vs highest of the last 30 snapshots, ≥ 5%), `simulated` (latest snapshot source), `watched`, `source` voice/link/text |
+| `board.balances({shareToken})` | total, expenses list (not deleted, newest 100), per-member net by name, settle-up transfers |
+| `board.events({shareToken, from?})` | events with `startsAt ≥ from`; the board passes now − 2 h rounded to the hour (no `Date.now()` in the query, so it stays cacheable) |
+| `board.activity({shareToken, limit})` | latest feed items (1–50, default 30) |
+| `board.priceHistory({shareToken, itemId})` | last 30 snapshots, oldest first, with `source` |
+| `board.claimFromBoard({shareToken, memberId, itemId})` (mutation) | "I'll get this" for the "I am…" member; same rules as the chat claim; feed says only "A gift was claimed". No login yet (WorkOS later), so it trusts the share link like the board does |
+| `santa.reveal({revealToken})` | receiver display name + budget (formatted) + group name only |
 
 ## 4. Internal mutations (called by agent tools)
 Ingest (called by the webhook only): `messages.ingest` (group: idempotent on `photonMessageId`; upserts group by `photonSpaceId` and member by `(groupId, senderHash)`; runs §4.1 commands; else stores `queued` and schedules `agent.process.run`), `dm.ingest` (1:1: idempotent via `dmEvents`; handles §4.1 commands without the mention; any other text gets a short intro).
 
-Agent tools (each returns `{ok, message}`; built Day 2 / P2.2 unless marked later): `wishlist.add`, `wishlist.claim`, `wishlist.markBought` (later), `wishlist.attachScrape` (P3.2), `expenses.add`, `expenses.undoLast`, `expenses.balancesForAgent` (query), `events.add`, `santa.createRound`, `memories.add`, `outbox.enqueueMessage` (dedupe by key; helper `enqueue` for mutations), `activity.log`, `messages.setStatus`, `agentRuns.insert`.
+Agent tools (each returns `{ok, message}`; built Day 2 / P2.2 unless marked later): `wishlist.add`, `wishlist.claim`, `wishlist.markBought` (later), scrape attached via `wishlist.add({scrape})` (P3.2), `expenses.add`, `expenses.undoLast`, `expenses.balancesForAgent` (query), `events.add`, `santa.createRound`, `memories.add`, `outbox.enqueueMessage` (dedupe by key; helper `enqueue` for mutations), `activity.log`, `messages.setStatus`, `agentRuns.insert`.
 
 Every mutation that changes the board also writes one `activity` row.
 
@@ -255,7 +256,7 @@ Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the 
 - `outbox.retry` every 1 min for `pending` older than 30 s (25 per run). Send path: `outboxSend.send` (Node action) → `outbox.claim` (pending + due → `sending`, attempts+1) → Photon → `outbox.markResult` (`sent` / back to `pending` with backoff / `failed` after 3). Known gap: a row stuck in `sending` (action crashed mid-send) is not re-queued yet.
 
 ## 7. Demo helpers (`convex/demo.ts`, internal + guarded by `isDemo`)
-- `demo.seed` — creates "Nguyen Family 🎄" group with 5 members, 4 wishlist items, 3 expenses, 1 event.
+- `demo.seed` — creates "Nguyen Family 🎄" group with 5 members, 4 wishlist items, 3 expenses, 1 event. Implemented (P4.1): `shareToken: "demo"` (so the board is `/g/demo`), `channel: "web"`, idempotent; one wish has a simulated price history; demo members use `senderHash: "demo:<n>"` (grandma `offline:`). The price cron never scrapes demo groups.
 - `demo.reset` — deletes only `isDemo` group data.
 - `demo.forcePriceCheck({itemId, fakePriceMinor?})` — runs the watcher; with `fakePriceMinor` simulates a drop (UI must label "simulated" when used). Implemented (P3.2): the fake price is refused outside `isDemo` groups and must be a positive integer; it writes a snapshot with `source: "simulated"` and the alert ends with "(simulated price drop)". Returns `{status: "no_watch"}` for an item without a link. A drop alert needs an earlier real (or simulated) price to compare with.
 
