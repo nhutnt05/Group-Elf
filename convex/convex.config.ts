@@ -11,6 +11,11 @@ const app = defineApp({
     SPECTRUM_PROJECT_ID: v.optional(v.string()),
     SPECTRUM_PROJECT_SECRET: v.optional(v.string()),
     SPECTRUM_WEBHOOK_SECRET: v.optional(v.string()),
+    // Privacy: HMAC key for sender ids and the key behind sealed DM targets.
+    // The webhook answers 500 until it is set.
+    SENDER_HASH_SECRET: v.optional(v.string()),
+    // Public URL of the web board, for the "<url>/g/<shareToken>" link.
+    PUBLIC_APP_URL: v.optional(v.string()),
   },
 });
 

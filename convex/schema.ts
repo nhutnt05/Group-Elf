@@ -26,7 +26,6 @@ export default defineSchema({
   members: defineTable({
     groupId: v.id("groups"),
     senderHash: v.string(), // HMAC-SHA256(photon sender id, SENDER_HASH_SECRET). Raw phone/email is NEVER stored
-    dmSpaceId: v.optional(v.string()), // Photon 1:1 space for private messages (Secret Santa); internal only
     displayName: v.string(),
     aliases: v.array(v.string()), // "mom", "mẹ", "Linh"
     isBot: v.boolean(),
@@ -35,7 +34,8 @@ export default defineSchema({
     // Spec index kept on purpose: lists the group in _creationTime order.
     // eslint-disable-next-line @convex-dev/no-duplicate-indexes
     .index("by_group", ["groupId"])
-    .index("by_group_sender", ["groupId", "senderHash"]),
+    .index("by_group_sender", ["groupId", "senderHash"])
+    .index("by_sender", ["senderHash"]), // "@elf forget me" sent in a DM forgets you in every group
 
   messages: defineTable({
     groupId: v.id("groups"),
@@ -49,6 +49,8 @@ export default defineSchema({
     ),
     text: v.optional(v.string()),
     audioStorageId: v.optional(v.id("_storage")),
+    // Photon attachment/voice id + our line, to fetch the bytes later (webhooks carry no bytes)
+    attachment: v.optional(v.object({ id: v.string(), mimeType: v.string(), line: v.optional(v.string()) })),
     transcript: v.optional(v.string()),
     urls: v.array(v.string()),
     isDm: v.boolean(),
@@ -62,7 +64,16 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_photon_id", ["photonMessageId"])
-    .index("by_group_time", ["groupId", "createdAt"]),
+    .index("by_group_time", ["groupId", "createdAt"])
+    .index("by_member", ["memberId"]),
+
+  // DM deliveries: only what idempotency needs. DM space ids contain phone
+  // numbers, so they are never stored here (see outbox.target).
+  dmEvents: defineTable({
+    photonMessageId: v.string(),
+    senderHash: v.string(),
+    createdAt: v.number(),
+  }).index("by_photon_id", ["photonMessageId"]),
 
   wishlistItems: defineTable({
     groupId: v.id("groups"),
@@ -157,19 +168,31 @@ export default defineSchema({
   }).index("by_group_member", ["groupId", "aboutMemberId"]),
 
   outbox: defineTable({
-    groupId: v.id("groups"),
-    photonSpaceId: v.string(),
+    groupId: v.optional(v.id("groups")), // absent for DM replies
+    // Where to send. A group chat GUID is stored as is; a DM space id contains
+    // the phone number, so it is stored sealed (AES-GCM, lib/crypto.ts).
+    target: v.union(
+      v.object({ kind: v.literal("space"), spaceId: v.string() }),
+      v.object({ kind: v.literal("dm"), sealed: v.string() }),
+    ),
     text: v.string(),
+    // reply = answer to a message (never deferred); proactive = price alerts,
+    // digests (deferred in quiet hours); system = welcome/privacy/commands.
+    kind: v.union(v.literal("reply"), v.literal("proactive"), v.literal("system")),
     status: v.union(
       v.literal("pending"),
+      v.literal("sending"),
       v.literal("sent"),
       v.literal("failed"),
     ),
     attempts: v.number(),
     dedupeKey: v.string(),
+    sendAfter: v.number(), // quiet hours and retry backoff
+    lastError: v.optional(v.string()),
+    sentAt: v.optional(v.number()),
     createdAt: v.number(),
   })
-    .index("by_status", ["status"])
+    .index("by_status_sendAfter", ["status", "sendAfter"])
     .index("by_dedupe", ["dedupeKey"]),
 
   // Treg "Family Wrapped" image

@@ -39,3 +39,30 @@ export function truncateReply(text: string, max: number = MAX_REPLY_CHARS): stri
   if (chars.length <= max) return chars.join("");
   return `${chars.slice(0, max - 1).join("").trimEnd()}…`;
 }
+
+export type Command = "stop" | "start" | "forget" | "privacy";
+
+// Whole-message commands, English and Vietnamese (with or without accents).
+const COMMANDS: Array<[Command, RegExp]> = [
+  ["stop", /^(?:stop|dừng|dung|ngừng|ngung)$/u],
+  ["start", /^(?:start|bật|bat|tiếp tục|tiep tuc)$/u],
+  ["forget", /^(?:forget me|xoá tôi|xóa tôi|xoa toi|quên tôi|quen toi)$/u],
+  ["privacy", /^(?:privacy|riêng tư|rieng tu|quyền riêng tư|quyen rieng tu)$/u],
+];
+
+const MENTION_EDGE = /^(?:@?elf|@?groupelf|yêu tinh)[\s,:!.-]*|[\s,:!.-]*(?:@?elf|@?groupelf|yêu tinh)$/u;
+
+/**
+ * Safety commands handled in code before the agent (docs/02 §4.1):
+ * "@elf stop", "@elf dừng", "elf, forget me", "@elf xoá tôi", ...
+ * In a group the message must address GroupElf; in a DM it need not.
+ * The command must be the whole message, so "don't stop the music @elf" is not one.
+ */
+export function parseCommand(text: string, opts: { requireMention: boolean }): Command | null {
+  let s = text.normalize("NFC").toLowerCase().trim();
+  const mentioned = MENTION_EDGE.test(s);
+  if (opts.requireMention && !mentioned) return null;
+  s = s.replace(MENTION_EDGE, "").replace(/[\s!.?…]+$/u, "").replace(/\s+/g, " ").trim();
+  for (const [cmd, re] of COMMANDS) if (re.test(s)) return cmd;
+  return null;
+}

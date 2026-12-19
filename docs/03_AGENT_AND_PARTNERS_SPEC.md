@@ -55,10 +55,10 @@ Target ≥ 90% correct tool, 100% no money invented.
 
 ## 2. Photon — `convex/integrations/photon.ts`
 - Package `spectrum-ts`. Setup: `Spectrum({ providers: [imessage.config()] })`, credentials `SPECTRUM_PROJECT_ID`, `SPECTRUM_PROJECT_SECRET` (env names per Photon docs).
-- Inbound (chosen, docs/07): our own `httpAction` + `convex/lib/spectrumSignature.ts` with `SPECTRUM_WEBHOOK_SECRET`; parse the JSON wire format (https://photon.codes/docs/webhooks/events.md). Not `app.webhook()` (fire-and-forget handler never runs in Convex).
+- Inbound (chosen, docs/07; built Day 2 / P2.1 in `convex/integrations/photonWebhook.ts`): our own `httpAction` + `convex/lib/spectrumSignature.ts` with `SPECTRUM_WEBHOOK_SECRET`, payload mapping in `convex/lib/photonPayload.ts`; parse the JSON wire format (https://photon.codes/docs/webhooks/events.md). Not `app.webhook()` (fire-and-forget handler never runs in Convex).
 - Inbound (fallback): bridge `for await (const [space, message] of app.messages)`.
-- Map: `space` → group (`photonSpaceId`), `message.sender?.id` → member, `message.content.type` → kind. Detect DM vs group from `space.type` (`"dm" | "group"`). `sender.id` is the E.164 phone number → hash it at once; a DM `space.id` (`any;-;+<E.164>`) also contains the phone, so don't store it.
-- Outbound: `space.send(text)` from `outbox`.
+- Map: `space` → group (`photonSpaceId`), `message.sender?.id` → member, `message.content.type` → kind. Detect DM vs group from `space.type` (`"dm" | "group"`). `sender.id` is the E.164 phone number → hash it at once; a DM `space.id` (`any;-;+<E.164>`) also contains the phone, so it is only stored sealed (AES-GCM) as an outbox target. Content mapping: `text`; `reply` → its inner content; `richlink` → text with the url; `voice` / `attachment audio/*` → `audio`; `attachment image/*` → `image`; albums (`group`) → `image` if all items are images; everything else (reactions, typing, polls, …) is acknowledged and ignored.
+- Outbound: `convex/outboxSend.ts` (Node action) claims an `outbox` row, opens a sealed DM target, and calls `sendText` in `convex/integrations/photon.ts` (`imessage(app).space.get(id)` → `space.send(text)`; one cached `Spectrum` instance per Node process). Spectrum's gRPC peers are pinned by `convex/integrations/grpcPeers.ts` + `convex.json node.externalPackages`.
 - Voice notes: arrive as `content.type: "voice"` (`audio/x-caf`) with an `id` (audio files sent as files: `attachment` with `audio/*`). Bytes: `imessage(app).getAttachment(id, space.phone).read()` in a Node action → Convex file storage → URL to AssemblyAI (docs/07 §1 G3).
 
 ## 3. AssemblyAI — `convex/integrations/assemblyai.ts`

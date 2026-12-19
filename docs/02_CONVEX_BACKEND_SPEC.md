@@ -24,12 +24,14 @@ groups: defineTable({
 members: defineTable({
   groupId: v.id("groups"),
   senderHash: v.string(),          // HMAC-SHA256(photon sender id, SENDER_HASH_SECRET). Raw phone/email is NEVER stored
-  dmSpaceId: v.optional(v.string()), // Photon 1:1 space for private messages (Secret Santa); internal only
   displayName: v.string(),
   aliases: v.array(v.string()),    // "mom", "mẹ", "Linh"
   isBot: v.boolean(),
   joinedAt: v.number(),
-}).index("by_group", ["groupId"]).index("by_group_sender", ["groupId", "senderHash"]),
+}).index("by_group", ["groupId"]).index("by_group_sender", ["groupId", "senderHash"])
+  .index("by_sender", ["senderHash"]),  // "forget me" in a DM forgets you in every group
+// No dmSpaceId (changed Day 2 / P2.1): a Photon DM space id is "any;-;+<phone>",
+// so storing it would store the phone number. DM replies use the sealed outbox target.
 
 messages: defineTable({
   groupId: v.id("groups"),
@@ -38,13 +40,22 @@ messages: defineTable({
   kind: v.union(v.literal("text"), v.literal("audio"), v.literal("image"), v.literal("other")),
   text: v.optional(v.string()),
   audioStorageId: v.optional(v.id("_storage")),
+  // Photon attachment/voice id + our line, to fetch the bytes later (webhooks carry no bytes)
+  attachment: v.optional(v.object({ id: v.string(), mimeType: v.string(), line: v.optional(v.string()) })),
   transcript: v.optional(v.string()),
   urls: v.array(v.string()),
   isDm: v.boolean(),
   status: v.union(v.literal("queued"), v.literal("processing"), v.literal("done"),
                   v.literal("ignored"), v.literal("failed")),
   createdAt: v.number(),
-}).index("by_photon_id", ["photonMessageId"]).index("by_group_time", ["groupId", "createdAt"]),
+}).index("by_photon_id", ["photonMessageId"]).index("by_group_time", ["groupId", "createdAt"])
+  .index("by_member", ["memberId"]),           // "forget me"
+
+dmEvents: defineTable({                        // DM deliveries: idempotency only, no content, no space id
+  photonMessageId: v.string(),
+  senderHash: v.string(),
+  createdAt: v.number(),
+}).index("by_photon_id", ["photonMessageId"]),
 
 wishlistItems: defineTable({
   groupId: v.id("groups"),
@@ -124,14 +135,23 @@ memories: defineTable({                   // local mirror of Supermemory writes,
 }).index("by_group_member", ["groupId", "aboutMemberId"]),
 
 outbox: defineTable({
-  groupId: v.id("groups"),
-  photonSpaceId: v.string(),
+  groupId: v.optional(v.id("groups")),        // absent for DM replies
+  // A group chat GUID is stored as is; a DM space id contains the phone number,
+  // so it is stored sealed (AES-GCM, key derived from SENDER_HASH_SECRET, lib/crypto.ts).
+  target: v.union(
+    v.object({ kind: v.literal("space"), spaceId: v.string() }),
+    v.object({ kind: v.literal("dm"), sealed: v.string() }),
+  ),
   text: v.string(),
-  status: v.union(v.literal("pending"), v.literal("sent"), v.literal("failed")),
-  attempts: v.number(),
+  kind: v.union(v.literal("reply"), v.literal("proactive"), v.literal("system")), // only proactive obeys quiet hours
+  status: v.union(v.literal("pending"), v.literal("sending"), v.literal("sent"), v.literal("failed")),
+  attempts: v.number(),                       // max 3; backoff 30 s, 2 min
   dedupeKey: v.string(),
+  sendAfter: v.number(),                      // quiet hours and retry backoff
+  lastError: v.optional(v.string()),
+  sentAt: v.optional(v.number()),
   createdAt: v.number(),
-}).index("by_status", ["status"]).index("by_dedupe", ["dedupeKey"]),
+}).index("by_status_sendAfter", ["status", "sendAfter"]).index("by_dedupe", ["dedupeKey"]),
 
 wrappedCards: defineTable({                // Treg "Family Wrapped" image
   groupId: v.id("groups"),
@@ -176,184 +196,7 @@ agentRuns: defineTable({
 - `parseAmount(raw: string, currency, minorDigits): number | null` → integer minor units.
   - Must handle: `1,200,000` `1.200.000` (VND) `1.2tr` `1tr2` `500k` `500 nghìn` `$45` `45.50` `45,50 €`.
   - Rejects negatives, NaN, > 10^12.
-  - Implemented rules (Day 1): one separator + exactly 3 digits = thousands (`1.200` → 1,200); otherwise decimal (`45,50`). With both `.` and `,`, the last one is the decimal mark. Multipliers `k/nghìn/ngàn`, `tr/triệu/củ/m`, `tỷ`; digits after a multiplier are decimals (`1tr2`, `2k5`). A currency marker (`# 02 — Convex Backend Spec
-
-Follow Convex best practices: validators on every function (`args` + `returns`), `internal*` functions for anything the agent or webhook calls, indexes for every query filter (no `.filter()` on large tables), actions never touch `ctx.db` directly.
-
-## 1. Schema (`convex/schema.ts`)
-```ts
-groups: defineTable({
-  photonSpaceId: v.string(),
-  name: v.string(),
-  currency: v.string(),            // ISO 4217, default "VND" or "USD"
-  minorDigits: v.number(),         // VND 0, USD 2
-  shareToken: v.string(),          // 24+ char random, for read-only board
-  locale: v.union(v.literal("en"), v.literal("vi")),
-  channel: v.union(v.literal("imessage"), v.literal("web")),   // "web" = Try-it-now demo chat
-  timezone: v.string(),            // IANA, default "Asia/Ho_Chi_Minh"
-  paused: v.boolean(),             // set by "@elf stop", cleared by "@elf start"
-  quietStartHour: v.number(),      // default 22 — no proactive messages (price alerts, digests)
-  quietEndHour: v.number(),        // default 8
-  welcomedAt: v.optional(v.number()), // privacy welcome notice sent
-  isDemo: v.boolean(),
-  createdAt: v.number(),
-}).index("by_space", ["photonSpaceId"]).index("by_share", ["shareToken"]),
-
-members: defineTable({
-  groupId: v.id("groups"),
-  senderHash: v.string(),          // HMAC-SHA256(photon sender id, SENDER_HASH_SECRET). Raw phone/email is NEVER stored
-  dmSpaceId: v.optional(v.string()), // Photon 1:1 space for private messages (Secret Santa); internal only
-  displayName: v.string(),
-  aliases: v.array(v.string()),    // "mom", "mẹ", "Linh"
-  isBot: v.boolean(),
-  joinedAt: v.number(),
-}).index("by_group", ["groupId"]).index("by_group_sender", ["groupId", "senderHash"]),
-
-messages: defineTable({
-  groupId: v.id("groups"),
-  memberId: v.id("members"),
-  photonMessageId: v.string(),
-  kind: v.union(v.literal("text"), v.literal("audio"), v.literal("image"), v.literal("other")),
-  text: v.optional(v.string()),
-  audioStorageId: v.optional(v.id("_storage")),
-  transcript: v.optional(v.string()),
-  urls: v.array(v.string()),
-  isDm: v.boolean(),
-  status: v.union(v.literal("queued"), v.literal("processing"), v.literal("done"),
-                  v.literal("ignored"), v.literal("failed")),
-  createdAt: v.number(),
-}).index("by_photon_id", ["photonMessageId"]).index("by_group_time", ["groupId", "createdAt"]),
-
-wishlistItems: defineTable({
-  groupId: v.id("groups"),
-  forMemberId: v.id("members"),
-  addedByMemberId: v.id("members"),
-  title: v.string(),
-  notes: v.optional(v.string()),   // size, color
-  url: v.optional(v.string()),
-  imageUrl: v.optional(v.string()),
-  budgetMinor: v.optional(v.number()),
-  priceMinor: v.optional(v.number()),
-  inStock: v.optional(v.boolean()),
-  claimedByMemberId: v.optional(v.id("members")),
-  status: v.union(v.literal("open"), v.literal("claimed"), v.literal("bought"), v.literal("removed")),
-  sourceMessageId: v.optional(v.id("messages")),
-  createdAt: v.number(),
-}).index("by_group", ["groupId"]).index("by_group_for", ["groupId", "forMemberId"]),
-
-priceWatches: defineTable({
-  itemId: v.id("wishlistItems"),
-  url: v.string(),
-  lastPriceMinor: v.optional(v.number()),
-  lowestPriceMinor: v.optional(v.number()),
-  lastCheckedAt: v.optional(v.number()),
-  active: v.boolean(),
-}).index("by_active", ["active"]).index("by_item", ["itemId"]),
-
-priceSnapshots: defineTable({
-  watchId: v.id("priceWatches"),
-  priceMinor: v.optional(v.number()),
-  inStock: v.optional(v.boolean()),
-  checkedAt: v.number(),
-}).index("by_watch", ["watchId", "checkedAt"]),
-
-expenses: defineTable({
-  groupId: v.id("groups"),
-  paidByMemberId: v.id("members"),
-  amountMinor: v.number(),
-  description: v.string(),
-  splitAmong: v.array(v.id("members")),  // empty = all non-bot members at creation time (resolved & stored)
-  sourceMessageId: v.optional(v.id("messages")),
-  deleted: v.boolean(),
-  createdAt: v.number(),
-}).index("by_group", ["groupId"]),
-
-events: defineTable({
-  groupId: v.id("groups"),
-  title: v.string(),
-  startsAt: v.number(),            // epoch ms; group timezone stored on group later
-  location: v.optional(v.string()),
-  calendarEventId: v.optional(v.string()), // Composio
-  sourceMessageId: v.optional(v.id("messages")),
-  createdAt: v.number(),
-}).index("by_group_time", ["groupId", "startsAt"]),
-
-santaRounds: defineTable({
-  groupId: v.id("groups"),
-  status: v.union(v.literal("drawn"), v.literal("cancelled")),
-  budgetMinor: v.optional(v.number()),
-  participantIds: v.array(v.id("members")),
-  createdAt: v.number(),
-}).index("by_group", ["groupId"]),
-
-santaAssignments: defineTable({           // NEVER exposed by public queries
-  roundId: v.id("santaRounds"),
-  giverId: v.id("members"),
-  receiverId: v.id("members"),
-  revealToken: v.string(),
-}).index("by_round", ["roundId"]).index("by_token", ["revealToken"]),
-
-memories: defineTable({                   // local mirror of Supermemory writes, for board + audit
-  groupId: v.id("groups"),
-  aboutMemberId: v.id("members"),
-  fact: v.string(),
-  supermemoryId: v.optional(v.string()),
-  createdAt: v.number(),
-}).index("by_group_member", ["groupId", "aboutMemberId"]),
-
-outbox: defineTable({
-  groupId: v.id("groups"),
-  photonSpaceId: v.string(),
-  text: v.string(),
-  status: v.union(v.literal("pending"), v.literal("sent"), v.literal("failed")),
-  attempts: v.number(),
-  dedupeKey: v.string(),
-  createdAt: v.number(),
-}).index("by_status", ["status"]).index("by_dedupe", ["dedupeKey"]),
-
-wrappedCards: defineTable({                // Treg "Family Wrapped" image
-  groupId: v.id("groups"),
-  storageId: v.id("_storage"),
-  model: v.string(),
-  stats: v.object({ giftsClaimed: v.number(), giftsBought: v.number(), settledTransfers: v.number(), events: v.number() }),
-  createdAt: v.number(),
-}).index("by_group", ["groupId", "createdAt"]),
-
-calls: defineTable({                       // COULD: "@elf call grandma" (Photon voice)
-  groupId: v.id("groups"),
-  forMemberId: v.id("members"),
-  requestedByMemberId: v.id("members"),
-  status: v.union(v.literal("requested"), v.literal("calling"), v.literal("done"),
-                  v.literal("declined"), v.literal("failed")),
-  consentGiven: v.boolean(),
-  transcript: v.optional(v.string()),
-  createdAt: v.number(),
-}).index("by_group", ["groupId"]),
-
-activity: defineTable({
-  groupId: v.id("groups"),
-  icon: v.string(),                 // emoji
-  text: v.string(),                 // human sentence, no personal data
-  createdAt: v.number(),
-}).index("by_group_time", ["groupId", "createdAt"]),
-
-agentRuns: defineTable({
-  messageId: v.id("messages"),
-  input: v.string(),
-  toolCalls: v.array(v.object({ name: v.string(), args: v.string(), ok: v.boolean() })),
-  reply: v.optional(v.string()),
-  model: v.string(),
-  latencyMs: v.number(),
-  error: v.optional(v.string()),
-  createdAt: v.number(),
-}).index("by_message", ["messageId"]),
-```
-
-## 2. Pure libraries (`convex/lib/`) — 100% unit tested with vitest
-### `money.ts`
-- `parseAmount(raw: string, currency, minorDigits): number | null` → integer minor units.
-  - Must handle: `1,200,000` `1.200.000` (VND) `1.2tr` `1tr2` `500k` `500 nghìn` `$45` `45.50` `45,50 €`.
-, `€`, `đ`, `bucks`, …) that differs from the group currency → `null`. More precision than the currency allows (`45.5` đồng) → `null`. Zero → `null`. Filler words like `under`, `tầm`, `dưới` are ignored.
+  - Implemented rules (Day 1): one separator + exactly 3 digits = thousands (`1.200` → 1,200); otherwise decimal (`45,50`). With both `.` and `,`, the last one is the decimal mark. Multipliers `k/nghìn/ngàn`, `tr/triệu/củ/m`, `tỷ`; digits after a multiplier are decimals (`1tr2`, `2k5`). A currency marker (`$`, `€`, `đ`, `bucks`, …) that differs from the group currency → `null`. More precision than the currency allows (`45.5` đồng) → `null`. Zero → `null`. Filler words like `under`, `tầm`, `dưới` are ignored.
 - `formatAmount(minor, currency, locale)`.
 ### `settle.ts`
 - `computeBalances(expenses, memberIds) → Map<memberId, netMinor>`; split with **largest-remainder** so sum is exact (remainder assigned deterministically by sorted memberId).
@@ -368,7 +211,7 @@ agentRuns: defineTable({
 ## 3. Public queries (board) — all take `shareToken`, return no phone ids
 | Function | Returns |
 |---|---|
-| `board.getGroup({shareToken})` | name, currency, member display names + ids |
+| `board.getGroup({shareToken})` | name, currency, locale, paused, members `{id, displayName}` (non-bot). `returns` validator enforces it |
 | `board.wishlists({shareToken, viewerMemberId?})` | items grouped by recipient; if `viewerMemberId` equals recipient, hide `claimedByMemberId` and show claimed items as open (surprise protection) |
 | `board.balances({shareToken})` | expenses list, per-member net, settle-up transfers |
 | `board.events({shareToken})` | upcoming events |
@@ -377,7 +220,9 @@ agentRuns: defineTable({
 | `santa.reveal({revealToken})` | receiver display name + budget only |
 
 ## 4. Internal mutations (called by agent tools)
-`wishlist.add`, `wishlist.claim`, `wishlist.markBought`, `wishlist.attachScrape`, `expenses.add`, `expenses.undoLast`, `events.add`, `santa.createRound`, `memories.add`, `outbox.enqueue` (dedupe by key), `activity.log`, `messages.setStatus`, `agentRuns.insert`.
+Ingest (called by the webhook only): `messages.ingest` (group: idempotent on `photonMessageId`; upserts group by `photonSpaceId` and member by `(groupId, senderHash)`; runs §4.1 commands; else stores `queued` and schedules `agent.process.run`), `dm.ingest` (1:1: idempotent via `dmEvents`; handles §4.1 commands without the mention; any other text gets a short intro).
+
+Agent tools: `wishlist.add`, `wishlist.claim`, `wishlist.markBought`, `wishlist.attachScrape`, `expenses.add`, `expenses.undoLast`, `events.add`, `santa.createRound`, `memories.add`, `outbox.enqueueMessage` (dedupe by key; helper `enqueue` for mutations), `activity.log`, `messages.setStatus`, `agentRuns.insert`.
 
 Every mutation that changes the board also writes one `activity` row.
 
@@ -387,18 +232,21 @@ Every mutation that changes the board also writes one `activity` row.
 | `@elf stop` / `@elf dừng` | `groups.pause` | `paused = true`; bot replies once "Paused. Say @elf start to wake me." then stays silent (still ingests nothing new) |
 | `@elf start` / `@elf bật` | `groups.resume` | `paused = false` |
 | `@elf forget me` / `@elf xoá tôi` | `members.forget` | deletes that member's wishlist items they added *for themselves*, their memories (local + Supermemory), their messages' text/transcripts/audio; anonymises the member to "Former member"; keeps expense amounts (needed for others' balances) with payer shown as "Former member" |
-| `@elf privacy` | — | re-sends the privacy notice |
-- **Welcome notice** on first message in a new group (sets `welcomedAt`): what GroupElf stores (names, wishlist, expenses, events, short facts), what it never stores (phone numbers, other chats), and the commands above.
+| `@elf privacy` / `@elf riêng tư` | — | re-sends the privacy notice (+ board link) |
+
+Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the command must be the whole message, and in a group it must start or end with the mention (`@elf`, `elf`, `groupelf`, `yêu tinh`); accents optional (`dung`, `xoa toi`). A command's message row is stored **without text** (status `done`) so redeliveries stay idempotent. While paused only `start`, `forget me` and `privacy` work; any other message is dropped without storing it (no new member either). In a DM the mention is optional; `forget me` there forgets the sender in **every** group (`members.by_sender`); `stop/start` answer "use this in the group". `forget` also scrubs `agentRuns.input/reply/toolCalls` of their messages, deletes their price watches + snapshots, and replaces `senderHash` with `forgotten:<random>` so a later message starts a fresh member. Supermemory deletion is a TODO until Supermemory is wired.
+- **Welcome notice** on first message in a new group (sets `welcomedAt`, outbox `system`, dedupe `welcome:<groupId>`): bilingual VI/EN (`lib/notices.ts`), the board link `<PUBLIC_APP_URL>/g/<shareToken>`, what GroupElf stores (names, wishlist, expenses, events, short facts), what it never stores (phone numbers, other chats), and the commands above.
+- **New group defaults:** `shareToken` 24 chars (18 random bytes, base64url), `VND`/`minorDigits 0`, `locale vi`, `Asia/Ho_Chi_Minh`, quiet 22→8. **New member:** `displayName "Member N"` (Photon sends no names) until the agent learns a name.
 - **Quiet hours:** `outbox` jobs of type `proactive` (price alerts, digests) scheduled during `quietStartHour–quietEndHour` (group timezone) are deferred to `quietEndHour`. Direct replies are never deferred.
 - `SENDER_HASH_SECRET` is a Convex env var; rotate = re-identify on next message.
 
 ## 5. HTTP (`convex/http.ts`)
-- `POST /photon/webhook` — verify signature per Photon "verifying signatures" doc (raw body, timestamp freshness ≤ 5 min, HMAC, constant-time compare). Map payload → `messages.ingest`. Return 200 fast.
+- `POST /photon/webhook` (`convex/integrations/photonWebhook.ts`) — verify signature per Photon "verifying signatures" doc (raw body, timestamp freshness ≤ 5 min, HMAC, constant-time compare) → 401/400 on failure; missing `SPECTRUM_WEBHOOK_SECRET`/`SENDER_HASH_SECRET` → 500. Parse with `lib/photonPayload.ts` (unsupported events → 200, nothing stored). Hash the sender **in the httpAction** (raw id never reaches a mutation); seal a DM space id. Group → `messages.ingest`, DM → `dm.ingest`; the mutation runs **before** the 200, and a failure returns 500 so Photon retries.
 - `GET /health` — `{ ok: true, time }`.
 
 ## 6. Crons (`convex/crons.ts`)
 - `priceWatch.run` every 6 h (demo: callable manually via `demo.forcePriceCheck`).
-- `outbox.retry` every 1 min for `pending` older than 30 s.
+- `outbox.retry` every 1 min for `pending` older than 30 s (25 per run). Send path: `outboxSend.send` (Node action) → `outbox.claim` (pending + due → `sending`, attempts+1) → Photon → `outbox.markResult` (`sent` / back to `pending` with backoff / `failed` after 3). Known gap: a row stuck in `sending` (action crashed mid-send) is not re-queued yet.
 
 ## 7. Demo helpers (`convex/demo.ts`, internal + guarded by `isDemo`)
 - `demo.seed` — creates "Nguyen Family 🎄" group with 5 members, 4 wishlist items, 3 expenses, 1 event.

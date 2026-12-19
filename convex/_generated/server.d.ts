@@ -30,6 +30,8 @@ import type { DataModel } from "./dataModel.js";
 type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
+  readonly PUBLIC_APP_URL: string | undefined;
+  readonly SENDER_HASH_SECRET: string | undefined;
   readonly SPECTRUM_PROJECT_ID: string | undefined;
   readonly SPECTRUM_PROJECT_SECRET: string | undefined;
   readonly SPECTRUM_WEBHOOK_SECRET: string | undefined;

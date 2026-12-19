@@ -50,7 +50,7 @@ flowchart LR
 5. Board updates instantly via reactive queries.
 
 ## 4. Outbound sending
-`internal.outbox` table: `{ spaceId, text, status, attempts }`. A single `sendOutbox` `"use node"` action sends via `spectrum-ts` (`imessage(app).space.get(spaceId)` → `space.send`, gRPC; needs `convex.json` `node.externalPackages` for the gRPC peers, docs/07 §2) and marks sent; retries with backoff (max 3). Using an outbox lets both paths (Convex-native send or bridge worker) share the same logic and avoids double sends.
+`outbox` table (full shape in docs/02 §1): `{ target (group space id, or a sealed DM space id), text, kind reply|proactive|system, status, attempts, dedupeKey, sendAfter }`. A single `"use node"` action, `internal.outboxSend.send`, sends via `spectrum-ts` (`imessage(app).space.get(spaceId)` → `space.send`, gRPC; needs `convex.json` `node.externalPackages` for the gRPC peers, docs/07 §2) and marks sent; retries with backoff (max 3). Using an outbox lets both paths (Convex-native send or bridge worker) share the same logic and avoids double sends.
 
 ## 5. Day-1 verification gates (do before writing features)
 | Gate | Question | If NO |

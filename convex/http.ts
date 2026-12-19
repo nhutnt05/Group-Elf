@@ -1,6 +1,6 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
-import { photonWebhook } from "./spikes/photonWebhook";
+import { photonWebhook } from "./integrations/photonWebhook";
 
 const http = httpRouter();
 
@@ -16,8 +16,8 @@ http.route({
   }),
 });
 
-// Day-1 gate spike (G1–G3). Replaced by the real ingest in Day 2 / P2.1;
-// the path stays the same so the Photon webhook registration doesn't change.
+// docs/01 §3: Photon inbound (signature check → hash sender → ingest).
+// Same path as the Day-1 spike, so the Photon webhook registration doesn't change.
 http.route({
   path: "/photon/webhook",
   method: "POST",

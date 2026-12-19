@@ -43,11 +43,15 @@ Verified 2026-12-19 against Photon **Stable 1.0** (`spectrum-ts` 12.18.0) and `@
 4. Photon dashboard → **Webhook** tab → add `https://<name>.convex.site/photon/webhook`. The signing secret is shown **once**:
    ```
    npx convex env set SPECTRUM_WEBHOOK_SECRET <signing secret>
+   npx convex env set SENDER_HASH_SECRET <32+ random chars, e.g. openssl rand -hex 32>
+   npx convex env set PUBLIC_APP_URL <the board's URL, e.g. https://<app>.vercel.app>
    ```
+   Without `SENDER_HASH_SECRET` the webhook answers 500 (Photon retries).
 5. Watch logs in a second terminal: `npx convex logs`.
 
-**G1 + G2:** from your iPhone, DM the line `hi` → expect `[G1] delivery … "spaceType":"dm"` then `[G2] sent in … ms` and a reply on the phone. Then make a group (you + one other person + the line) and send `hello elf` → `[G1] … "spaceType":"group"` (group id printed in full) and a reply in the group. A group message without "elf" is logged but not answered (etiquette).
-**G3:** send a voice note in the DM, then in the group → `[G3] <n> bytes of audio/x-caf stored as <storageId>`. Check the file in the Convex dashboard → Files.
+Since Day 2 / P2.1 the webhook is the real ingest path (the Day-1 spike handler was removed); logs carry no ids.
+**G1 + G2:** from your iPhone, DM the line `hi` → expect `[photon] dm text → intro` and the GroupElf intro on the phone (sent by `outboxSend.send`; a failure logs `[outbox] send failed (attempt n): …`). Then make a group (you + one other person + the line) and send `hello elf` → `[photon] group text → queued`, the bilingual welcome with the board link in the group, and a new row in `groups` (dashboard). `@elf privacy` → `→ command` and the privacy notice. (The agent is a stub until P2.2: no reply to normal messages yet.)
+**G3:** send a voice note in the group → `[photon] group audio → queued`; the `messages` row has `attachment.id`. Fetching the bytes is wired in P2.2; to test it now use `spikes/g3-voice.ts` (below).
 **G4:** pick the model/provider (open question), set its key, then:
    ```
    npx convex env set OPENAI_API_KEY <key>
@@ -87,4 +91,4 @@ Record each live result below with the date and the log line.
 - Convex Node version — `node_modules/convex/docs/functions/runtimes.mdx`: "By default, all actions ran in the Node.js environment are executed in Node.js 24."
 
 ## 7. Spike files (delete after Day 2 replaces them)
-`convex/spikes/photonWebhook.ts` (G1), `convex/spikes/photonSend.ts` (G2, G3), `convex/spikes/mastraAgent.ts` (G4), `convex/spikes/grpcPeers.ts`, `spikes/g1-receive.ts`, `spikes/g3-voice.ts`, `spikes/g5-dm.ts`, `spikes/_shared.ts`. Kept as product code: `convex/lib/spectrumSignature.ts` (+ tests), `convex.json`, `convex/convex.config.ts`.
+`convex/spikes/photonSend.ts` (G2, G3), `convex/spikes/mastraAgent.ts` (G4), `spikes/g1-receive.ts`, `spikes/g3-voice.ts`, `spikes/g5-dm.ts`, `spikes/_shared.ts`. Kept as product code: `convex/lib/spectrumSignature.ts` (+ tests), `convex.json`, `convex/convex.config.ts`. Replaced in Day 2 / P2.1: the G1 spike webhook (now `convex/integrations/photonWebhook.ts`); `grpcPeers.ts` moved to `convex/integrations/`.

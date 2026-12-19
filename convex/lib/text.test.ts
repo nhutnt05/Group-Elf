@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import * as fc from "fast-check";
-import { MAX_REPLY_CHARS, extractUrls, mentionsElf, truncateReply } from "./text";
+import { MAX_REPLY_CHARS, extractUrls, mentionsElf, parseCommand, truncateReply } from "./text";
 
 describe("extractUrls", () => {
   test("finds links and drops trailing punctuation", () => {
@@ -67,5 +67,54 @@ describe("truncateReply", () => {
         return Array.from(truncateReply(s, max)).length <= max;
       }),
     );
+  });
+});
+
+describe("parseCommand (docs/02 §4.1)", () => {
+  const group = { requireMention: true };
+  const dm = { requireMention: false };
+
+  test.each([
+    ["@elf stop", "stop"],
+    ["@Elf dừng", "stop"],
+    ["@elf dung!", "stop"],
+    ["elf, ngừng", "stop"],
+    ["@elf start", "start"],
+    ["@elf bật", "start"],
+    ["@elf tiếp tục", "start"],
+    ["@elf forget me", "forget"],
+    ["@elf xoá tôi", "forget"],
+    ["@elf xóa tôi", "forget"],
+    ["@elf quen toi", "forget"],
+    ["@elf privacy?", "privacy"],
+    ["@groupelf quyền riêng tư", "privacy"],
+    ["forget me @elf", "forget"],
+    ["yêu tinh dừng", "stop"],
+  ] as const)("group: %s → %s", (text, cmd) => {
+    expect(parseCommand(text, group)).toBe(cmd);
+  });
+
+  test("decomposed Vietnamese (NFD) still matches", () => {
+    expect(parseCommand("@elf xoá tôi".normalize("NFD"), group)).toBe("forget");
+  });
+
+  test("in a group the mention is required", () => {
+    expect(parseCommand("stop", group)).toBeNull();
+    expect(parseCommand("dừng", group)).toBeNull();
+  });
+
+  test("only whole-message commands count", () => {
+    expect(parseCommand("@elf don't stop the music", group)).toBeNull();
+    expect(parseCommand("@elf stop adding scarves", group)).toBeNull();
+    expect(parseCommand("@elf add a scarf", group)).toBeNull();
+    expect(parseCommand("@elf", group)).toBeNull();
+    expect(parseCommand("selfstop", group)).toBeNull();
+  });
+
+  test("in a DM the mention is optional", () => {
+    expect(parseCommand("stop", dm)).toBe("stop");
+    expect(parseCommand("Forget me.", dm)).toBe("forget");
+    expect(parseCommand("@elf privacy", dm)).toBe("privacy");
+    expect(parseCommand("hello", dm)).toBeNull();
   });
 });
