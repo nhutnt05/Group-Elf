@@ -269,3 +269,23 @@ test("demo.seed builds /g/demo once, with no phone-like data", async () => {
   expect(cols.flatMap((c) => c.items).find((i) => i.watched)).toMatchObject({ dropPercent: 18, simulated: true });
   expect((await t.query(api.board.balances, { shareToken: "demo" }))!.expenses).toHaveLength(3);
 });
+
+test("demo.reset rebuilds the demo board and never touches real groups", async () => {
+  const t = newT();
+  const real = await seed(t);
+  await t.mutation(internal.demo.seed, {});
+  await t.mutation(api.board.claimFromBoard, {
+    shareToken: "demo",
+    memberId: (await t.query(api.board.getGroup, { shareToken: "demo" }))!.members[0].id,
+    itemId: (await t.query(api.board.wishlists, { shareToken: "demo" }))![2].items[0].id,
+  });
+  expect(await t.mutation(internal.demo.reset, {})).toEqual({ deletedGroups: 1, shareToken: "demo" });
+  // Fresh demo: the claim is gone, 5 seeded feed lines.
+  expect(await t.query(api.board.activity, { shareToken: "demo" })).toHaveLength(5);
+  // The real group is untouched.
+  expect((await t.query(api.board.getGroup, { shareToken: TOKEN }))?.members).toHaveLength(3);
+  const realItems = await t.run(async (ctx) => await ctx.db.query("wishlistItems").withIndex("by_group", (q) => q.eq("groupId", real.groupId)).collect());
+  expect(realItems).toHaveLength(3);
+  const groups = await t.run(async (ctx) => await ctx.db.query("groups").collect());
+  expect(groups.filter((g) => g.isDemo)).toHaveLength(1);
+});

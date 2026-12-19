@@ -5,7 +5,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { ActivityFeed } from "@/board/ActivityFeed";
 import { BalanceBars } from "@/board/BalanceBars";
 import { BoardHeader } from "@/board/BoardHeader";
-import { Board, type BoardCtx, useBoard, useNewIds } from "@/board/context";
+import { Board, type BoardCtx, useBoard, useNewIds, useSticky } from "@/board/context";
 import { EmptyState, Say } from "@/board/EmptyState";
 import { EventTimeline } from "@/board/EventTimeline";
 import { ExpenseTable } from "@/board/ExpenseTable";
@@ -58,9 +58,9 @@ export function BoardPage({ shareToken }: { shareToken: string }) {
     if (group) document.title = `${group.name} · GroupElf`;
   }, [group]);
 
-  const wishlists = useQuery(api.board.wishlists, { shareToken, viewerMemberId: me ?? undefined });
+  const wishlists = useSticky(useQuery(api.board.wishlists, { shareToken, viewerMemberId: me ?? undefined }));
   const balances = useQuery(api.board.balances, { shareToken });
-  const events = useQuery(api.board.events, { shareToken, from: useEventsFrom() });
+  const events = useSticky(useQuery(api.board.events, { shareToken, from: useEventsFrom() }));
   const activity = useQuery(api.board.activity, { shareToken, limit: 30 });
 
   const freshItems = useNewIds(useMemo(() => wishlists?.flatMap((c) => c.items.map((i) => i.id)), [wishlists]));
@@ -97,7 +97,7 @@ export function BoardPage({ shareToken }: { shareToken: string }) {
           <BoardHeader name={group.name} paused={group.paused} snow={snow} onPick={pick} />
 
           <nav className="sticky top-0 z-20 border-b border-night-700 bg-night/95 px-2 backdrop-blur sm:px-4">
-            <div role="tablist" aria-label="Board sections" className="flex gap-1 overflow-x-auto">
+            <div role="tablist" aria-label="Board sections" className="flex overflow-x-auto [scrollbar-width:none]">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -106,14 +106,17 @@ export function BoardPage({ shareToken }: { shareToken: string }) {
                   aria-controls={`panel-${t.id}`}
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className="relative flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-sm text-frost transition-colors hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold aria-selected:text-cream"
+                  className="relative flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1 px-2 text-sm sm:flex-none sm:px-3 text-frost transition-colors hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold aria-selected:text-cream"
                 >
                   <span aria-hidden>{t.icon}</span>
                   {t.label}
                   {t.id === "activity" && unseen > 0 && (
-                    <span className="tabular ml-0.5 rounded-full bg-holly px-1.5 text-[11px] font-bold text-cream">{unseen}</span>
+                    <span className="tabular absolute right-0 top-1 min-w-4 rounded-full bg-holly px-1 text-center text-[10px] font-bold leading-4 text-cream">
+                      {unseen}
+                      <span className="sr-only"> new</span>
+                    </span>
                   )}
-                  {tab === t.id && <span aria-hidden className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-holly" />}
+                  {tab === t.id && <span aria-hidden className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-holly" />}
                 </button>
               ))}
             </div>

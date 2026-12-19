@@ -42,3 +42,7 @@ Stack: Vite + React + TypeScript + Tailwind + `convex/react`. Mobile-first (peop
 - Simulated prices show a "Simulated price drop" pill on the card; the sparkline caption names the sources (firecrawl / anchor / simulated).
 - Not built yet: 🧠 Memory tab (needs Supermemory, SHOULD), landing video + "Try it now" chat (P4.3), `/admin` (WorkOS), Composio sync badge, expense undo button (admin only; the chat "@elf undo" works).
 - `tsconfig.app.json` includes `convex/` (tests excluded) because the app imports `convex/_generated/api` and `convex/lib/money.ts`.
+
+## 7. Implementation notes (Day 4 / P4.2)
+- `src/main.tsx` imports `./instrument` (Sentry, only when `VITE_SENTRY_DSN` is set) before anything else and wraps the app in `Sentry.ErrorBoundary` with `CrashNotice` as fallback.
+- Hosting: Vercel. `vercel.json` sets the build to `npx convex deploy --cmd 'npm run build'` (deploys Convex prod and injects `VITE_CONVEX_URL`), output `dist`, and rewrites every path to `index.html` so `/g/...` and `/santa/...` load on refresh.

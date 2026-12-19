@@ -8,6 +8,7 @@ import { env, internalAction } from "../_generated/server";
 import { fail, ok, type ToolResult } from "../activity";
 import { transcribeVoiceNote } from "../integrations/assemblyai";
 import { scrapeProduct } from "../integrations/firecrawl";
+import { captureError } from "../integrations/sentry";
 import { VOICE_FALLBACK } from "../lib/notices";
 import { describeProduct, isHttpUrl, type ScrapeResult, toCheckRecord } from "../lib/product";
 import { shouldRespond } from "../lib/respond";
@@ -37,6 +38,7 @@ export const run = internalAction({
         : ({ ok: false, reason: "voice note without attachment id" } as const);
       if (!heard.ok) {
         console.warn(`[voice] ${heard.reason}`);
+        await captureError(new Error(heard.reason), { where: "voice.transcribe", messageId });
         await ctx.runMutation(internal.agentRuns.insert, {
           messageId,
           input: "[voice note]",
@@ -92,6 +94,9 @@ export const run = internalAction({
     // Money guard: an amount the model passes must be in the person's words.
     const quoted = (amount: string | undefined) => amount === undefined || quotedFrom(amount, text);
 
+    // A successful draw is announced by code (santa.createRound); the model's
+    // own words are dropped so they can never hint at who got whom.
+    let santaDrawn = false;
     const executors: Executors = {
       addWishlistItem: record("addWishlistItem", async (a) => {
         if (!quoted(str(a.budgetText))) return fail("That budget isn't in the message. Ask for the budget.");
@@ -131,6 +136,19 @@ export const run = internalAction({
           location: str(a.location),
         }),
       ),
+      startSecretSanta: record("startSecretSanta", async (a) => {
+        if (!quoted(str(a.budgetText))) return fail("That budget isn't in the message. Ask for the budget.");
+        const names = (x: unknown) => (Array.isArray(x) ? x.filter((n): n is string => typeof n === "string") : undefined);
+        const result = await ctx.runMutation(internal.santa.createRound, {
+          ...base,
+          budgetText: str(a.budgetText),
+          participants: names(a.participants),
+          exclude: Array.isArray(a.exclude) ? a.exclude.map(names).filter((p): p is string[] => !!p) : undefined,
+          redraw: a.redraw === true,
+        });
+        if (result.ok) santaDrawn = true;
+        return result;
+      }),
       none: record("none", async () => ok("Nothing to do. Stay silent.")),
     };
 
@@ -143,12 +161,14 @@ export const run = internalAction({
       // Silent only when the model chose "none". A tool result or a follow-up
       // question ("how much was it?") without a tool is sent.
       const silent = calls.length > 0 ? !acted : !answer;
-      const reply = !silent && answer ? truncateReply(answer) : undefined;
+      const reply = !silent && answer && !santaDrawn ? truncateReply(answer) : undefined;
       await ctx.runMutation(internal.agentRuns.insert, { messageId, input, toolCalls: calls, reply, model, latencyMs: Date.now() - started });
       await ctx.runMutation(internal.agent.data.finish, { messageId, status: reply || acted ? "done" : "ignored", reply });
     } catch (err) {
       const error = (err instanceof Error ? err.message : String(err)).slice(0, 500);
       console.error(`[agent] run failed: ${error}`);
+      // Model/tool errors can quote the message: Sentry gets the type and ids only.
+      await captureError(err, { where: "agent.process", messageId, model: model || "(unset)" }, { keepMessage: false });
       await ctx.runMutation(internal.agentRuns.insert, {
         messageId,
         input,

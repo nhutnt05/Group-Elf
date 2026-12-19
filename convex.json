@@ -6,7 +6,8 @@
       "nice-grpc",
       "nice-grpc-common",
       "@grpc/grpc-js",
-      "anchorbrowser"
+      "anchorbrowser",
+      "@sentry/node"
     ]
   }
 }

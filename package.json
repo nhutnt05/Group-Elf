@@ -28,6 +28,8 @@
     "@radix-ui/react-slot": "^1.0.2",
     "@radix-ui/react-toggle": "^1.0.3",
     "@radix-ui/react-toggle-group": "^1.0.4",
+    "@sentry/node": "^11.28.0",
+    "@sentry/react": "^11.28.0",
     "anchorbrowser": "^1.0.0",
     "assemblyai": "^4.44.1",
     "chrono-node": "^2.10.3",

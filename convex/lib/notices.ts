@@ -33,3 +33,26 @@ export const DM_INTRO =
 // docs/03 §3: a voice note we couldn't transcribe within 30 s.
 export const VOICE_FALLBACK = "🙉 Mình nghe không rõ, bạn gõ chữ giúp nhé? (Couldn't hear that one, can you type it?)";
 export const DM_GROUP_ONLY = "Lệnh này dùng trong group nhé: “@elf dừng” / “@elf bật”. (Use this in the group.)";
+
+// Secret Santa (inbound-first, docs/07 §3). The group only learns that a draw
+// happened; each person asks for their own result in a private chat.
+export function santaDrawnNotice(count: number, budget?: string): string {
+  const b = budget ? `, ngân sách ${budget}` : "";
+  const bEn = budget ? `, budget ${budget}` : "";
+  return `🎅 Đã bốc thăm Secret Santa cho ${count} người${b}! Nhắn riêng cho mình chữ “santa” để xem bạn tặng ai. (Drawn for ${count}${bEn}! DM me “santa” to see who you got.)`;
+}
+export const SANTA_NONE =
+  "🎅 Bạn chưa có Secret Santa nào. Trong group, nói “@elf secret santa” để bốc thăm. (No Secret Santa for you yet.)";
+
+/** The private DM answer to "santa": one line per group the person plays in. */
+export function santaRevealText(
+  appUrl: string,
+  reveals: ReadonlyArray<{ groupName: string; receiver: string; budget?: string; revealToken: string }>,
+): string {
+  const base = appUrl.replace(/\/+$/, "");
+  const lines = reveals.map(
+    (r) =>
+      `🎅 ${r.groupName}: bạn là Secret Santa của ${r.receiver}${r.budget ? ` (ngân sách ${r.budget})` : ""}. You're Secret Santa for ${r.receiver}. ${base}/santa/${r.revealToken}`,
+  );
+  return `${lines.join("\n")}\n🤫 Giữ bí mật nhé! (Keep it secret!)`;
+}

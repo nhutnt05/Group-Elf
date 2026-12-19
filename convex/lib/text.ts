@@ -66,3 +66,9 @@ export function parseCommand(text: string, opts: { requireMention: boolean }): C
   for (const [cmd, re] of COMMANDS) if (re.test(s)) return cmd;
   return null;
 }
+
+/** A DM asking for your Secret Santa: "santa", "secret santa", "@elf santa", "ông già noel". */
+export function isSantaRequest(text: string): boolean {
+  const s = text.normalize("NFC").toLowerCase().trim().replace(MENTION_EDGE, "").replace(/[\s!.?…🎅]+$/u, "").trim();
+  return /^(?:secret )?santa$|^(?:ông già noel|ong gia noel|bí mật santa)$/u.test(s);
+}

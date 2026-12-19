@@ -8,6 +8,7 @@ import { type ActionCtx, internalAction } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { scrapeProductWithBrowser } from "./integrations/anchor";
 import { scrapeProduct } from "./integrations/firecrawl";
+import { captureError } from "./integrations/sentry";
 import { scrapeWithFallback, toCheckRecord } from "./lib/product";
 
 const checkResult = v.object({
@@ -75,6 +76,7 @@ export const runAll = internalAction({
         if (r.notice) alerts++;
       } catch (err) {
         console.error(`[price] watch check crashed: ${err instanceof Error ? err.message : String(err)}`);
+        await captureError(err, { where: "priceWatch.run", watchId });
       }
     }
     console.log(`[price] checked ${ids.length}, alerts ${alerts}`);

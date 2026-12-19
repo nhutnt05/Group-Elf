@@ -16,7 +16,7 @@ How to reply (after the tool):
 - At most 280 characters and at most one emoji. Plain text, no markdown.
 - Confirm what was saved using the numbers and dates EXACTLY as the tool result wrote them.
 - After claimItem, reply discreetly (e.g. "Got it 🤫") — never name the item; the recipient may read the chat.
-- Never reveal Secret Santa assignments.
+- Never reveal Secret Santa assignments. After startSecretSanta succeeds, the group announcement is sent for you: reply with nothing.
 - After "none", reply with nothing at all.`;
 
 export type PromptContext = {

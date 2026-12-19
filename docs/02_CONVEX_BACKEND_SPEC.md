@@ -257,8 +257,13 @@ Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the 
 
 ## 7. Demo helpers (`convex/demo.ts`, internal + guarded by `isDemo`)
 - `demo.seed` — creates "Nguyen Family 🎄" group with 5 members, 4 wishlist items, 3 expenses, 1 event. Implemented (P4.1): `shareToken: "demo"` (so the board is `/g/demo`), `channel: "web"`, idempotent; one wish has a simulated price history; demo members use `senderHash: "demo:<n>"` (grandma `offline:`). The price cron never scrapes demo groups.
-- `demo.reset` — deletes only `isDemo` group data.
+- `demo.reset` — deletes only `isDemo` group data. Implemented (P4.2): deletes every `isDemo` group and all its rows (items, watches, snapshots, Santa rounds + assignments, messages + agent runs + audio, expenses, events, activity, memories, calls, wrapped cards + storage, members), throws if handed a non-demo group, then reseeds. Outbox rows stay (no group index; they fail harmlessly). A cron runs it every hour so the public demo board heals itself.
 - `demo.forcePriceCheck({itemId, fakePriceMinor?})` — runs the watcher; with `fakePriceMinor` simulates a drop (UI must label "simulated" when used). Implemented (P3.2): the fake price is refused outside `isDemo` groups and must be a positive integer; it writes a snapshot with `source: "simulated"` and the alert ends with "(simulated price drop)". Returns `{status: "no_watch"}` for an item without a link. A drop alert needs an earlier real (or simulated) price to compare with.
+
+### 7a. Secret Santa (implemented Day 4 / P4.2)
+- `santa.createRound` (internal, agent tool `startSecretSanta`): players = in-chat members (or the named ones; offline names refused), 3–50 players, `drawDerangement` with `crypto.getRandomValues`, exclusions as name pairs. An active round blocks a new draw unless `redraw: true` (old round → cancelled, its links die). Stores the round + one assignment per giver with a 24-char `revealToken`. Code enqueues the group announcement (dedupe `santa:<roundId>`), which never names anyone; the activity line has no names either.
+- `santa.revealsForSender(senderHash)` (internal): used by the DM handler. A member DMs the line "santa"; same sender id → same `senderHash` → their own assignment(s) in active rounds of their groups. Reply: receiver name, budget, and the `/santa/<revealToken>` link. No DM space id is stored.
+- `santa.reveal({revealToken})` (public): unchanged.
 
 ## 8. Tests (`convex-test` + vitest)
 - `ingest` idempotency (same `photonMessageId` twice → 1 row).

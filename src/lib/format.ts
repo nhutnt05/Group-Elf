@@ -29,7 +29,8 @@ export function formatRelative(ms: number, now: number, locale: string) {
 
 export function initials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? "?").slice(0, 2);
+  const first = (w: string) => [...w][0] ?? "";
+  const letters = words.length > 1 ? first(words[0]) + first(words[words.length - 1]) : first(words[0] ?? "?");
   return letters.toUpperCase();
 }
 

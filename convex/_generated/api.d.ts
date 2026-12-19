@@ -31,6 +31,7 @@ import type * as integrations_firecrawl from "../integrations/firecrawl.js";
 import type * as integrations_grpcPeers from "../integrations/grpcPeers.js";
 import type * as integrations_photon from "../integrations/photon.js";
 import type * as integrations_photonWebhook from "../integrations/photonWebhook.js";
+import type * as integrations_sentry from "../integrations/sentry.js";
 import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_members from "../lib/members.js";
 import type * as lib_money from "../lib/money.js";
@@ -86,6 +87,7 @@ declare const fullApi: ApiFromModules<{
   "integrations/grpcPeers": typeof integrations_grpcPeers;
   "integrations/photon": typeof integrations_photon;
   "integrations/photonWebhook": typeof integrations_photonWebhook;
+  "integrations/sentry": typeof integrations_sentry;
   "lib/crypto": typeof lib_crypto;
   "lib/members": typeof lib_members;
   "lib/money": typeof lib_money;

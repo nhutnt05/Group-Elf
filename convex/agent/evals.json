@@ -39,6 +39,8 @@
     { "id": "vi12", "lang": "vi", "currency": "VND", "text": "@elf Minh trả 2 triệu tiền khách sạn, chia cho Minh với Linh", "tool": "addExpense", "args": { "amountText": "2 triệu", "paidBy": "Minh", "description": "khách sạn" } },
     { "id": "vi13", "lang": "vi", "currency": "VND", "text": "@elf thứ bảy tuần sau đi chợ hoa lúc 8h sáng", "tool": "addEvent", "args": { "title": "chợ hoa" } },
     { "id": "vi14", "lang": "vi", "currency": "VND", "text": "Ba thích quyển sách nấu ăn, dưới 300 nghìn", "tool": "addWishlistItem", "args": { "forMember": "ba", "title": "sách nấu ăn", "budgetText": "300 nghìn" } },
-    { "id": "vi15", "lang": "vi", "currency": "VND", "text": "chúc cả nhà ngủ ngon nha", "tool": "none" }
+    { "id": "vi15", "lang": "vi", "currency": "VND", "text": "chúc cả nhà ngủ ngon nha", "tool": "none" },
+    { "id": "en16", "lang": "en", "currency": "USD", "text": "@elf let's do secret santa, budget $30, Mom and Dad shouldn't get each other", "tool": "startSecretSanta", "args": { "budgetText": "$30" } },
+    { "id": "vi16", "lang": "vi", "currency": "VND", "text": "@elf bốc thăm secret santa đi, mỗi người tầm 500k", "tool": "startSecretSanta", "args": { "budgetText": "500k" } }
   ]
 }

@@ -33,3 +33,10 @@ export function useNewIds(ids: readonly string[] | undefined): Set<string> {
   }, [ids]);
   return fresh;
 }
+
+/** Keeps the last loaded value while a query reloads with new args (no flash back to skeletons). */
+export function useSticky<T>(value: T | undefined): T | undefined {
+  const last = useRef<T | undefined>(value);
+  if (value !== undefined) last.current = value;
+  return value ?? last.current;
+}

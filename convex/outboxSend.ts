@@ -6,6 +6,7 @@ import { internal } from "./_generated/api";
 import { env, internalAction } from "./_generated/server";
 import { open } from "./lib/crypto";
 import { sendText } from "./integrations/photon";
+import { captureError } from "./integrations/sentry";
 
 export const send = internalAction({
   args: { outboxId: v.id("outbox") },
@@ -29,6 +30,8 @@ export const send = internalAction({
       const error = (err instanceof Error ? err.message : String(err)).slice(0, 500);
       console.error(`[outbox] send failed (attempt ${row.attempts}): ${error}`);
       await ctx.runMutation(internal.outbox.markResult, { outboxId, ok: false, error });
+      // The error text may contain the target: Sentry gets the error type and ids only.
+      await captureError(err, { where: "outbox.send", outboxId, attempt: row.attempts }, { keepMessage: false });
     }
     return null;
   },

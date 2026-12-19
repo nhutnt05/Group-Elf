@@ -3,10 +3,12 @@
 // as an outbox target. Secret Santa reveals will use this path (inbound-first,
 // docs/07 §3).
 import { v } from "convex/values";
-import { internalMutation } from "./_generated/server";
+import { env, internalMutation } from "./_generated/server";
+import { DEFAULT_APP_URL } from "./groups";
 import { forgetMember } from "./members";
-import { DM_GROUP_ONLY, DM_INTRO, FORGOT_NOTICE, privacyNotice } from "./lib/notices";
-import { parseCommand } from "./lib/text";
+import { DM_GROUP_ONLY, DM_INTRO, FORGOT_NOTICE, privacyNotice, SANTA_NONE, santaRevealText } from "./lib/notices";
+import { isSantaRequest, parseCommand } from "./lib/text";
+import { revealsForSender } from "./santa";
 import { enqueue } from "./outbox";
 
 export const ingest = internalMutation({
@@ -16,7 +18,7 @@ export const ingest = internalMutation({
     sealedSpace: v.string(),
     text: v.optional(v.string()),
   },
-  returns: v.object({ status: v.union(v.literal("duplicate"), v.literal("command"), v.literal("intro")) }),
+  returns: v.object({ status: v.union(v.literal("duplicate"), v.literal("command"), v.literal("intro"), v.literal("santa")) }),
   handler: async (ctx, args) => {
     const seen = await ctx.db
       .query("dmEvents")
@@ -32,6 +34,14 @@ export const ingest = internalMutation({
         kind: "reply",
         dedupeKey: `dm:${args.photonMessageId}`,
       });
+
+    // Secret Santa, inbound-first (docs/07 §3): the sender's own hash finds
+    // their own assignments, so only the phone that drew can read the result.
+    if (args.text && isSantaRequest(args.text)) {
+      const reveals = await revealsForSender(ctx, args.senderHash);
+      await reply(reveals.length ? santaRevealText(env.PUBLIC_APP_URL ?? DEFAULT_APP_URL, reveals) : SANTA_NONE);
+      return { status: "santa" as const };
+    }
 
     const command = args.text ? parseCommand(args.text, { requireMention: false }) : null;
     switch (command) {

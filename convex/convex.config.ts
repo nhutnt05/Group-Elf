@@ -25,6 +25,9 @@ const app = defineApp({
     // the fallback for pages Firecrawl can't price.
     FIRECRAWL_API_KEY: v.optional(v.string()),
     ANCHORBROWSER_API_KEY: v.optional(v.string()),
+    // Sentry for Node actions (docs/03 §8): errors only, ids only. Off when unset.
+    SENTRY_DSN: v.optional(v.string()),
+    SENTRY_ENVIRONMENT: v.optional(v.string()), // "production" on the prod deployment
   },
 });
 

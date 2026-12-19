@@ -6,7 +6,7 @@ type Expense = { id: string; description: string; amountMinor: number; paidBy: s
 export function ExpenseTable({ expenses, fresh }: { expenses: Expense[]; fresh: Set<string> }) {
   const { currency, locale, timezone } = useBoard();
   return (
-    <ul className="space-y-2">
+    <ul className="-mx-3 space-y-1">
       {expenses.map((e) => (
         <li
           key={e.id}

@@ -56,6 +56,22 @@ export const TOOL_SPECS = {
       location: z.string().optional().describe("Where, if said."),
     }),
   },
+  startSecretSanta: {
+    description:
+      "Draw Secret Santa for the group (who gives a gift to whom). Use when someone asks to start/draw/run Secret Santa. Code draws and tells each person privately.",
+    inputSchema: z.object({
+      budgetText: z.string().optional().describe('Gift budget copied EXACTLY as written: "500k", "$30". Never convert or invent.'),
+      participants: z
+        .array(z.string())
+        .optional()
+        .describe("Names of who plays, only if the message lists them. Omit = everyone in the chat."),
+      exclude: z
+        .array(z.array(z.string()))
+        .optional()
+        .describe('Pairs who must not draw each other, e.g. couples: [["Mom","Dad"]]. Only if said.'),
+      redraw: z.boolean().optional().describe("true only if they explicitly ask to redraw / draw again."),
+    }),
+  },
   none: {
     description: "Nothing to do: chatter, jokes, questions not for GroupElf. In a group chat you then stay silent.",
     inputSchema: z.object({ reason: z.string().describe("Why no action, a few words.") }),

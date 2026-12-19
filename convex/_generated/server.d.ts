@@ -36,6 +36,8 @@ type Env = {
   readonly FIRECRAWL_API_KEY: string | undefined;
   readonly PUBLIC_APP_URL: string | undefined;
   readonly SENDER_HASH_SECRET: string | undefined;
+  readonly SENTRY_DSN: string | undefined;
+  readonly SENTRY_ENVIRONMENT: string | undefined;
   readonly SPECTRUM_PROJECT_ID: string | undefined;
   readonly SPECTRUM_PROJECT_SECRET: string | undefined;
   readonly SPECTRUM_WEBHOOK_SECRET: string | undefined;

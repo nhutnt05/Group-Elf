@@ -29,7 +29,7 @@ Message: "{text or transcript}"
 | `getBalances` | — | returns settle-up list (formatted by code) |
 | `undoLastExpense` | — | soft-delete speaker's last expense |
 | `addEvent` | `title: string, whenText: string, location?: string` | parse date with chrono-node in group timezone; ask if ambiguous. **`whenText` is passed in English** (the model translates the date words, never computes a date): chrono-node's `vi` parser misread common phrases in the Day-2 test ("thứ 7 tuần sau 7 giờ tối" → 7 weeks later). No known day (e.g. "at 7pm") → ask; earlier today → ask |
-| `startSecretSanta` | `budgetText?: string, exclude?: [string,string][]` | draw, store, DM each participant (or reveal links) |
+| `startSecretSanta` | `budgetText?: string, participants?: string[], exclude?: [string,string][], redraw?: boolean` | draw, store; group gets "🎅 Drawn! DM me `santa`"; each member DMs the line and gets their own result + `/santa/<token>` link (inbound-first, 07 §3). On success the model reply is dropped: code sends the announcement |
 | `rememberFact` | `aboutMember: string, fact: string` | Supermemory add + local mirror |
 | `recallFacts` | `aboutMember: string` | Supermemory search |
 | `suggestGifts` | `forMember: string, budgetText?: string, hint?: string` | SHOULD. Recall facts (Supermemory: likes, sizes, allergies) → build 2 search queries → Firecrawl search/scrape (Anchor fallback) on shops → return 3 ideas with **real scraped prices** within budget, each excluding conflicting facts (e.g. no wool if allergic). Model only writes the 1-line "why"; prices come from scraped data. Each idea has an "add to wishlist" reply option ("@elf add 2") |
@@ -102,6 +102,12 @@ Implementation notes (Day 3 / P3.2):
 
 ## 8. Sentry (SHOULD, Day 4)
 - Web: `@sentry/react` init with `VITE_SENTRY_DSN`. Convex node actions: `@sentry/node` capture in `agent.process` and integrations catch blocks. Never send message text or phone ids as tags; send ids only.
+
+Implementation notes (Day 4 / P4.2, Sentry SDK 11.28):
+- Errors only: `tracesSampleRate: 0`, no Replay, no default integrations on node (`defaultIntegrations: false`, `enableOpenTelemetrySetup: false`), `dataCollection.userInfo: false`. Both SDKs are no-ops when the DSN is unset.
+- Node (`convex/integrations/sentry.ts`): `captureError(err, tags, {keepMessage})`. Tags are ids only (`messageId`, `groupId`, `outboxId`, `where`). For the agent and the outbox `keepMessage: false` sends only "<where> (<ErrorName>)", since provider errors can echo prompt or message text. `beforeSend` drops request/user/extra/contexts/breadcrumbs. `flush(2000)` before the action returns.
+- Web (`src/instrument.ts`, imported first in `main.tsx`; `Sentry.ErrorBoundary` around the app): URLs are scrubbed (`/g/:shareToken`, `/santa/:revealToken`, no query/hash) in events and breadcrumbs; console and input breadcrumbs dropped.
+- Env: `SENTRY_DSN`, `SENTRY_ENVIRONMENT` (Convex), `VITE_SENTRY_DSN` (Vercel).
 
 ## 9a. Anchor Browser — `convex/integrations/anchor.ts` (SHOULD)
 - Package `anchorbrowser`, env `ANCHORBROWSER_API_KEY` (header `anchor-api-key`). Free credits for every builder.
