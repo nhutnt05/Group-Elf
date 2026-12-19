@@ -1,0 +1,36 @@
+# 04 — Web Board Spec
+
+Stack: Vite + React + TypeScript + Tailwind + `convex/react`. Mobile-first (people open the link from iMessage). Deploy: Vercel (or Convex static hosting).
+
+## 1. Routes
+| Route | Who | Content |
+|---|---|---|
+| `/` | Public | Landing: hero "Your group chat, organized ✨" + **one-line pitch with a measured number**; primary button **"▶ Watch the 27 s demo"** (muted autoplay `<video>` with captions, poster image); **"Try it now"** split view: fake group chat (3 demo members, text + hold-to-record voice) on the left, live `/g/demo` board on the right; "Add GroupElf to your iMessage group" steps; privacy summary; partner logos row with "how we use it" tooltips. A persistent **"Watch demo"** button in the header on every page |
+| `/g/:shareToken` | Anyone with link | The board (tabs below) |
+| `/g/:shareToken?me=:memberId` | Member | Same board, surprise-protected for that member ("I am…" picker stored in localStorage, try/catch) |
+| `/santa/:revealToken` | One person | "You are Secret Santa for **Linh** 🎁 · budget 500,000₫" + snow animation |
+| `/g/demo` | Public | The demo group board (reset hourly by cron; banner "Demo — resets every hour") |
+| `/admin/:shareToken` | WorkOS-authenticated admin | Rename group, currency, remove items/expenses, memories list, connect Calendar (Composio) |
+
+## 2. Board layout (`/g/:shareToken`)
+- **Header:** group name, member avatars (initials), live dot "synced", "I am…" picker.
+- **Tabs:** 🎁 Wishlists · 💸 Money · 📅 Events · 🧠 Memory (SHOULD) · ⚡ Activity.
+- **Wishlists:** one column/card per member; item card = image, title, notes, budget, current price + sparkline (priceSnapshots), stock badge, "📉 −18%" chip on drop, status pill (open/claimed/bought), source badge (🎙️ voice / 🔗 link / 💬 text). Button "I'll get this" → `wishlist.claimFromBoard` (requires me= set).
+- **Money:** total spent, per-person net bar (green owed / red owes), settle-up list "Minh → Lan 340,000₫", expense list with undo (admin).
+- **Events:** upcoming timeline; "Add to calendar" (.ics download; Composio sync badge if connected).
+- **Activity:** real-time feed; new items slide in with a subtle highlight (this is the demo "wow": phone sends → board animates).
+
+## 3. Design
+- Festive but clean: dark navy `#0F172A` background option + warm cream cards, accent red `#E11D48`, green `#16A34A`, gold `#F59E0B`. Font: Inter / system. Rounded-2xl cards, soft shadows.
+- Snow particle layer is **off by default**, toggle in header (respect `prefers-reduced-motion`).
+- Empty states with one-line instructions ("Say *@elf Mom wants…* in your chat").
+- Numbers formatted with `Intl.NumberFormat` per group currency/locale. Never float math in UI except display.
+
+## 4. Components
+`BoardHeader`, `MemberPicker`, `WishlistColumn`, `ItemCard`, `PriceSparkline`, `BalanceBars`, `SettleUpList`, `ExpenseTable`, `EventTimeline`, `ActivityFeed`, `MemoryPanel`, `SnowToggle`, `SyncedDot`, `EmptyState`.
+
+## 5. Acceptance
+- Board reflects a new chat action in < 2 s after the mutation commits.
+- Lighthouse mobile ≥ 90 performance/accessibility on `/g/demo`.
+- No phone numbers, emails, or Santa assignments in any network response (check in DevTools).
+- Works on iPhone Safari width 375 px.

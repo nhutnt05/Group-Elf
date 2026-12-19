@@ -1,0 +1,114 @@
+# 03 — Agent & Partner Integrations Spec
+
+> Rule: **look up every SDK call in the official docs (06_RESOURCES.md) before writing it.** Package names below are the known signals from the Build Break partner list; exact method names must be verified against current docs.
+
+## 1. Agent (Mastra) — `convex/agent/`
+### 1.1 Shape
+- `mastra.ts`: create one `Agent` from `@mastra/core` with name `GroupElf`, model from env (default a small fast model), system prompt from `prompts.ts`, tools from `tools.ts`.
+- `process.ts` (`"use node"` internal action): builds context → runs agent → enqueues reply → writes `agentRuns`.
+- If Mastra cannot bundle in Convex (gate G4), the same files run inside `bridge/` and tools call Convex via `ConvexHttpClient` with a server-only secret checked by an `internal`-wrapping HTTP endpoint.
+
+### 1.2 Context given to the model
+```
+Group: {name}, currency {currency}, locale {locale}
+Members: [{id, displayName, aliases}]
+Speaker: {displayName}
+Recent messages (last 8, text/transcripts only)
+Known facts about mentioned members (from Supermemory, ≤ 5)
+Scraped link (if any): {title, priceMinor, currency, inStock}
+Message: "{text or transcript}"
+```
+
+### 1.3 Tools (Zod schemas — the model passes **strings**, code parses numbers)
+| Tool | Args | Effect |
+|---|---|---|
+| `addWishlistItem` | `forMember: string, title: string, notes?: string, budgetText?: string, url?: string` | resolve member by name/alias; `parseAmount(budgetText)`; insert; start price watch if url |
+| `claimItem` | `itemTitle: string, forMember: string` | mark claimed by speaker |
+| `addExpense` | `amountText: string, description: string, paidBy?: string, splitAmong?: string[]` | parse amount (fail → ask user), default payer = speaker, default split = all |
+| `getBalances` | — | returns settle-up list (formatted by code) |
+| `undoLastExpense` | — | soft-delete speaker's last expense |
+| `addEvent` | `title: string, whenText: string, location?: string` | parse date with chrono-node in group timezone; ask if ambiguous |
+| `startSecretSanta` | `budgetText?: string, exclude?: [string,string][]` | draw, store, DM each participant (or reveal links) |
+| `rememberFact` | `aboutMember: string, fact: string` | Supermemory add + local mirror |
+| `recallFacts` | `aboutMember: string` | Supermemory search |
+| `suggestGifts` | `forMember: string, budgetText?: string, hint?: string` | SHOULD. Recall facts (Supermemory: likes, sizes, allergies) → build 2 search queries → Firecrawl search/scrape (Anchor fallback) on shops → return 3 ideas with **real scraped prices** within budget, each excluding conflicting facts (e.g. no wool if allergic). Model only writes the 1-line "why"; prices come from scraped data. Each idea has an "add to wishlist" reply option ("@elf add 2") |
+| `wrapItUp` | — | SHOULD. Compute season stats in code → Treg image model → "Family Wrapped" card stored in `wrappedCards`, shown on board, link sent in chat |
+| `callMember` | `forMember: string, question?: string` | COULD (Week 3–4). Only for members whose phone the group admin added on the board with consent; see §9d |
+| `none` | `reason: string` | no action; agent stays silent in groups |
+
+Commands `@elf stop / start / forget me / privacy` are handled by code before the agent (02 §4.1) and are never tools.
+
+### 1.4 Reply rules (prompts.ts)
+- Reply in the language of the message (English or Vietnamese).
+- ≤ 280 chars, max 1 emoji, confirm what was saved with the key numbers **as formatted by the tool result** (never re-calculated by the model).
+- If a required value is missing/ambiguous (who? how much?) ask one short question; do not guess money.
+- Never reveal Secret Santa assignments in the group. Never reveal claimed gifts to the recipient.
+- Group chat: stay silent unless addressed, voice note, link, or clear actionable intent.
+- After a wishlist add for a member with a conflicting fact (e.g. allergy), add a gentle warning.
+
+### 1.5 Evaluation set (`convex/agent/evals.json`, run by `npm run eval`)
+30 messages (15 EN, 15 VI) with expected tool + args, e.g.:
+- "Mom wants the blue scarf size M under 50 bucks" → `addWishlistItem{forMember:"Mom", title:"blue scarf", notes:"size M", budgetText:"50 bucks"}`
+- "Tao trả 1tr2 tiền gà tây" → `addExpense{amountText:"1tr2", description:"gà tây"}`
+- "lol that's so funny" (group) → `none`
+Target ≥ 90% correct tool, 100% no money invented.
+
+## 2. Photon — `convex/integrations/photon.ts`
+- Package `spectrum-ts`. Setup: `Spectrum({ providers: [imessage.config()] })`, credentials `SPECTRUM_PROJECT_ID`, `SPECTRUM_PROJECT_SECRET` (env names per Photon docs).
+- Inbound (preferred): `app.webhook(req, handler)` inside the Convex `httpAction`; verify signatures with `SPECTRUM_WEBHOOK_SECRET` per Photon's verifier rules.
+- Inbound (fallback): bridge `for await (const [space, message] of app.messages)`.
+- Map: `space` → group (`photonSpaceId`), `message.sender?.id` → member, `message.content.type` → kind. Detect DM vs group from the space type (verify field name in Message/Space reference).
+- Outbound: `space.send(text)` from `outbox`.
+- Voice notes: verify attachment content type + how to download bytes (gate G3). Store in Convex file storage, pass URL to AssemblyAI.
+
+## 3. AssemblyAI — `convex/integrations/assemblyai.ts`
+- Package `assemblyai`, env `ASSEMBLYAI_API_KEY`.
+- Transcribe a short audio URL (Convex storage signed URL); enable language detection (EN/VI). Timeout 30 s → reply "Couldn't hear that one 🙉, can you type it?".
+- Store transcript on the message; show 🎙️ badge + transcript on the board activity.
+
+## 4. Firecrawl — `convex/integrations/firecrawl.ts`
+- Package `@mendable/firecrawl-js`, env `FIRECRAWL_API_KEY`.
+- `scrapeProduct(url)` → use JSON/structured extraction with schema `{ title, price: string, currency, inStock: boolean, imageUrl }`; parse `price` with `parseAmount`.
+- Cache by URL for 6 h (`priceSnapshots`). Respect failures: mark watch inactive after 3 consecutive failures.
+- Cron: for each active watch, scrape → snapshot → `shouldNotify` → enqueue "📉 {title} for {member} dropped to {price} (was {prev})".
+
+## 5. Supermemory — `convex/integrations/supermemory.ts` (SHOULD)
+- Package `supermemory`, env `SUPERMEMORY_API_KEY`.
+- One container tag per group + member: `group:{groupId}:member:{memberId}`.
+- `rememberFact` → add memory; `recallFacts` → search top 5. Mirror into `memories` table for the board "What GroupElf knows" panel (with delete button for admins).
+
+## 6. WorkOS — web + `convex/auth.config.ts` (SHOULD)
+- AuthKit React (`@workos-inc/authkit-react`) + Convex auth config (or `@convex-dev/workos` if docs recommend). Admin mutations require `ctx.auth.getUserIdentity()` and an `admins` link to the group (claimed by entering a one-time code the bot sends in the chat: "@elf admin" → code).
+
+## 7. Composio — `convex/integrations/composio.ts` (COULD)
+- Package `@composio/core`, env `COMPOSIO_API_KEY`. Admin connects Google Calendar once; `addEvent` also creates a calendar event; store `calendarEventId`.
+
+## 8. Sentry (SHOULD, Day 4)
+- Web: `@sentry/react` init with `VITE_SENTRY_DSN`. Convex node actions: `@sentry/node` capture in `agent.process` and integrations catch blocks. Never send message text or phone ids as tags; send ids only.
+
+## 9a. Anchor Browser — `convex/integrations/anchor.ts` (SHOULD)
+- Package `anchorbrowser`, env `ANCHORBROWSER_API_KEY` (header `anchor-api-key`). Free credits for every builder.
+- Used **only as a fallback** when Firecrawl returns no price, or for stores marked `needsBrowser` after 2 Firecrawl misses.
+- Call the AI web task (`POST /v1/tools/perform-web-task`) with the product URL, a prompt "extract product title, price, currency, in stock", and the same JSON schema as Firecrawl. Use `result` only when `status === "success"`; parse price with `money.ts`.
+- **Always delete the session** (`DELETE /v1/sessions/{id}`) in a `finally` block; sessions bill until closed.
+- Record `source: "firecrawl" | "anchor"` on each `priceSnapshots` row and show it on the board item tooltip (judges see both partners working).
+
+## 9b. Hedra — `convex/integrations/hedra.ts` (COULD, wow feature)
+- Hedra v3 API, model `omnihuman-15` (audio-driven character video). Async: submit job → poll `GET /v3/jobs/{id}` or webhook → store video in Convex file storage.
+- Secret Santa reveal: generate a 5–8 s "talking elf" clip saying "Psst… you're Secret Santa for {name}! Budget {budget}." Show it on `/santa/:revealToken`; text reveal shows immediately, video appears when ready (never block the reveal on Hedra).
+- Verify in the API reference whether the model accepts a still elf image + audio, and which TTS/audio input to use. Cache one clip per assignment; cap at 10 clips per round.
+
+## 9c. Treg — `convex/integrations/treg.ts` (SHOULD, Week 2)
+- Treg is a model gateway (the Chorus entry calls model ids such as `replicate.image-gen.flux-schnell`). **Fetch https://treg.to/docs and https://treg.to/skill.md first** for the real endpoint, auth header, env var name and webhook signature scheme (Chorus verified ed25519 webhooks).
+- `wrapItUp`: code computes stats → prompt "festive illustrated holiday card, cozy, no text" → image → Convex storage. Overlay the real numbers (gifts claimed, transfers settled, events) **as HTML on the board**, never baked by the model (models misspell text/numbers).
+- Optional: one illustrative image per `suggestGifts` idea when the shop has no image.
+- Cap: 3 cards per group per day; demo group 20 per hour.
+
+## 9d. "Call Grandma" — Photon voice line (COULD, Week 3–4)
+- Flow: `@elf call grandma` → admin must have added grandma's number on the board with a consent checkbox → Photon voice line places the call (Chorus did this with Photon SIP → LiveKit → AssemblyAI streaming STT/TTS → LLM) → bot introduces itself, asks permission to record, asks "What would you like for Christmas?" → transcript → `addWishlistItem` calls for grandma → board updates live → chat gets "📞 Grandma wants: …".
+- Hard rules: consent asked on the call before recording; no recording without a clear yes; one call per member per day; quiet hours respected; `@elf forget me` style deletion available for the called person via the admin.
+- Needs a long-running worker (`worker/voice/`), so build only after the MVP is stable.
+
+## 9. Revyl / Entire (COULD, build tooling)
+- Revyl: an AI test flow for the board (open share link → see wishlist → claim item). Run in CI.
+- Entire: enable session capture for the coding agent; note as build tooling in `hackathon.md`.
