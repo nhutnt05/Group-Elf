@@ -21,6 +21,10 @@ const app = defineApp({
     AGENT_MODEL: v.optional(v.string()),
     // AssemblyAI (docs/03 §3): voice notes → transcript.
     ASSEMBLYAI_API_KEY: v.optional(v.string()),
+    // Firecrawl (docs/03 §4): product links → price. Anchor Browser (§9a) is
+    // the fallback for pages Firecrawl can't price.
+    FIRECRAWL_API_KEY: v.optional(v.string()),
+    ANCHORBROWSER_API_KEY: v.optional(v.string()),
   },
 });
 

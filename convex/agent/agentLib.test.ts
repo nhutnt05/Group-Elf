@@ -126,3 +126,16 @@ describe("voice notes in the prompt", () => {
     expect(p).toContain('"tao trả 500k"');
   });
 });
+
+describe("buildPrompt — product links (P3.2)", () => {
+  test("adds the scraped product line after the links", () => {
+    const p = buildPrompt({
+      group: { name: "G", currency: "VND", locale: "vi" }, members: [], speaker: "A", recent: [],
+      text: "cho mẹ nè https://shop.test/x", urls: ["https://shop.test/x"], product: '"Khăn len", price 500.000 ₫, in stock',
+    });
+    expect(p).toContain('Links in the message: https://shop.test/x\nProduct page of the first link: "Khăn len", price 500.000 ₫, in stock');
+  });
+  test("system prompt asks who a link is for", () => {
+    expect(SYSTEM_PROMPT).toContain("Who is this for?");
+  });
+});

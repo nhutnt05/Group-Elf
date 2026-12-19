@@ -15,7 +15,7 @@ export const contextValidator = v.object({
   urls: v.array(v.string()),
   // Photon voice/attachment id + our line, for fetching the bytes (P3.1).
   attachment: v.optional(v.object({ id: v.string(), mimeType: v.string(), line: v.optional(v.string()) })),
-  group: v.object({ name: v.string(), currency: v.string(), locale: v.union(v.literal("en"), v.literal("vi")), timezone: v.string() }),
+  group: v.object({ name: v.string(), currency: v.string(), minorDigits: v.number(), locale: v.union(v.literal("en"), v.literal("vi")), timezone: v.string() }),
   speaker: v.string(),
   members: v.array(v.object({ id: v.string(), displayName: v.string(), aliases: v.array(v.string()) })),
   recent: v.array(v.object({ speaker: v.string(), text: v.string() })),
@@ -60,7 +60,7 @@ export const begin = internalMutation({
       text: msg.transcript ?? msg.text ?? "",
       urls: msg.urls,
       attachment: msg.attachment,
-      group: { name: group.name, currency: group.currency, locale: group.locale, timezone: group.timezone },
+      group: { name: group.name, currency: group.currency, minorDigits: group.minorDigits, locale: group.locale, timezone: group.timezone },
       speaker: names.get(msg.memberId) ?? "Someone",
       members: members.map((m) => ({ id: m._id as string, displayName: m.displayName, aliases: m.aliases })),
       recent,

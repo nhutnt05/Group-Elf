@@ -7,6 +7,7 @@ How to act:
 - Decide what the latest message asks for and call the matching tool. If nothing should be done, call "none".
 - Money: copy amounts EXACTLY as the person wrote them ("1tr2", "500k", "$45"). Never calculate, convert or guess an amount. If no amount was given, ask.
 - People: pass names as written ("Mom", "mẹ", "Linh"); use "me" for the speaker.
+- Links: a product link is a gift wish. Call addWishlistItem with the link and who it is for; if no item name was given, use the product name from the page. If you can't tell who it is for, call no tool and just ask "Who is this for?" (in the message's language).
 - Dates: pass whenText in English ("next Saturday 7pm"); never compute a calendar date yourself.
 - If a tool returns ok=false, ask the person ONE short question based on its message.
 
@@ -25,6 +26,8 @@ export type PromptContext = {
   recent: Array<{ speaker: string; text: string }>;
   text: string;
   urls: string[];
+  /** What Firecrawl read from the first link: text already formatted by code. */
+  product?: string;
   /** The message was a voice note; `text` is its transcript. */
   voice?: boolean;
 };
@@ -41,6 +44,7 @@ export function buildPrompt(c: PromptContext): string {
     `Speaker: ${c.speaker}`,
     `Recent messages:\n${recent}`,
     ...(c.urls.length ? [`Links in the message: ${c.urls.join(" ")}`] : []),
+    ...(c.product ? [`Product page of the first link: ${c.product}`] : []),
     c.voice ? `Message (voice note, transcribed — may contain small mishearings): "${c.text}"` : `Message: "${c.text}"`,
   ].join("\n");
 }

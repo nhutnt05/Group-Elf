@@ -6,6 +6,9 @@ import { fail, groupMembers, logActivity, ok, toolResultValidator, toRefs } from
 import { randomToken } from "./lib/crypto";
 import { displayNameFrom, normalizeName, resolveMember } from "./lib/members";
 import { formatAmount, parseAmount } from "./lib/money";
+import { isHttpUrl } from "./lib/product";
+import { outcomeValidator, recordCheck } from "./priceWatch";
+import { internal } from "./_generated/api";
 
 const toolArgs = { groupId: v.id("groups"), speakerId: v.id("members"), sourceMessageId: v.optional(v.id("messages")) };
 
@@ -30,6 +33,22 @@ async function recipient(ctx: MutationCtx, group: Doc<"groups">, speakerId: Id<"
   return { id, created: true };
 }
 
+/** Open (or claimed) wishes of one member: where a new link may belong. */
+async function liveItems(ctx: MutationCtx, groupId: Id<"groups">, forMemberId: Id<"members">) {
+  const items = await ctx.db
+    .query("wishlistItems")
+    .withIndex("by_group_for", (q) => q.eq("groupId", groupId).eq("forMemberId", forMemberId))
+    .collect();
+  return items.filter((i) => i.status === "open" || i.status === "claimed");
+}
+
+/** The same wish said in other words: "scarf" ↔ "blue scarf". */
+function sameWish(a: string, b: string) {
+  const x = normalizeName(a);
+  const y = normalizeName(b);
+  return !!x && !!y && (x.includes(y) || y.includes(x));
+}
+
 export const add = internalMutation({
   args: {
     ...toolArgs,
@@ -38,13 +57,19 @@ export const add = internalMutation({
     notes: v.optional(v.string()),
     budgetText: v.optional(v.string()),
     url: v.optional(v.string()),
+    // What Firecrawl read from `url` while the message was processed (docs/03 §4).
+    scrape: v.optional(outcomeValidator),
   },
   returns: toolResultValidator,
   handler: async (ctx, args) => {
     const group = await ctx.db.get("groups", args.groupId);
     if (!group) return fail("Group not found.");
-    const title = args.title.trim().slice(0, 120);
+    if (!args.forMember.trim()) return fail('Who is this for? Ask "Who is this for?".');
+    const scraped = args.scrape?.ok ? args.scrape : undefined;
+    const title = (args.title.trim() || scraped?.title || "").slice(0, 120);
     if (!title) return fail("What is the gift? Ask for the item.");
+    const url = args.url?.trim();
+    if (url && !isHttpUrl(url)) return fail("That link doesn't look like a web page. Ask for the product link.");
 
     let budgetMinor: number | undefined;
     if (args.budgetText?.trim()) {
@@ -58,26 +83,67 @@ export const add = internalMutation({
     const forMember = (await ctx.db.get("members", who.id))!;
     const speaker = await ctx.db.get("members", args.speakerId);
 
-    const itemId = await ctx.db.insert("wishlistItems", {
-      groupId: group._id,
-      forMemberId: who.id,
-      addedByMemberId: args.speakerId,
-      title,
-      notes: args.notes?.trim().slice(0, 200) || undefined,
-      url: args.url?.trim() || undefined,
-      budgetMinor,
-      status: "open",
-      sourceMessageId: args.sourceMessageId,
-      createdAt: Date.now(),
-    });
-    if (args.url?.trim()) {
-      // Price checks themselves land with Firecrawl (Day 3 / P3.2).
-      await ctx.db.insert("priceWatches", { itemId, url: args.url.trim(), active: true });
+    // A link for a wish that is already on the list is attached to it, not added twice.
+    const live = who.created ? [] : await liveItems(ctx, group._id, who.id);
+    const existing =
+      (url && live.find((i) => i.url === url)) || (url && live.find((i) => !i.url && sameWish(i.title, title))) || undefined;
+
+    let itemId: Id<"wishlistItems">;
+    let verb: string;
+    if (existing) {
+      itemId = existing._id;
+      verb = existing.url === url ? "Already on the list" : "Added the link to";
+      await ctx.db.patch("wishlistItems", itemId, {
+        url,
+        ...(budgetMinor !== undefined && existing.budgetMinor === undefined ? { budgetMinor } : {}),
+      });
+    } else {
+      verb = "Added";
+      itemId = await ctx.db.insert("wishlistItems", {
+        groupId: group._id,
+        forMemberId: who.id,
+        addedByMemberId: args.speakerId,
+        title,
+        notes: args.notes?.trim().slice(0, 200) || undefined,
+        url,
+        budgetMinor,
+        status: "open",
+        sourceMessageId: args.sourceMessageId,
+        createdAt: Date.now(),
+      });
+      await logActivity(ctx, group._id, "🎁", `${speaker?.displayName ?? "Someone"} added “${title}” to ${forMember.displayName}'s wishlist`, args.sourceMessageId);
     }
-    await logActivity(ctx, group._id, "🎁", `${speaker?.displayName ?? "Someone"} added “${title}” to ${forMember.displayName}'s wishlist`, args.sourceMessageId);
+
+    let priceNote = "";
+    if (url) {
+      const watch = await ctx.db
+        .query("priceWatches")
+        .withIndex("by_item", (q) => q.eq("itemId", itemId))
+        .first();
+      const watchId =
+        watch && watch.url === url
+          ? watch._id
+          : await ctx.db.insert("priceWatches", { itemId, url, active: true });
+      if (watch && watch._id !== watchId) await ctx.db.patch("priceWatches", watch._id, { active: false });
+
+      const price = scraped?.priceMinor;
+      const priced = price !== undefined;
+      if (args.scrape && (watchId !== watch?._id || priced)) {
+        await recordCheck(ctx, watchId, args.scrape, { firecrawlHit: priced, firecrawlMiss: !priced && (args.scrape.ok || args.scrape.configured) });
+      }
+      if (priced) {
+        priceNote = `, now ${formatAmount(price, group.currency, group.locale)}${scraped?.inStock === false ? " (out of stock)" : ""}`;
+      } else {
+        // No price from Firecrawl: Anchor Browser tries in the background (docs/03 §9a).
+        await ctx.scheduler.runAfter(0, internal.priceWatchRun.checkWatch, { watchId, skipFirecrawl: !!args.scrape });
+      }
+      priceNote += ". Watching the price";
+    }
 
     const budget = budgetMinor !== undefined ? `, budget ${formatAmount(budgetMinor, group.currency, group.locale)}` : "";
-    return ok(`Added “${title}” for ${forMember.displayName}${budget}.${who.created ? ` (${forMember.displayName} is new on the board.)` : ""}`);
+    const newMember = who.created ? ` (${forMember.displayName} is new on the board.)` : "";
+    const where = verb === "Added" ? `“${title}” for ${forMember.displayName}` : `${forMember.displayName}'s “${existing!.title}”`;
+    return ok(`${verb} ${where}${budget}${priceNote}.${newMember}`);
   },
 });
 

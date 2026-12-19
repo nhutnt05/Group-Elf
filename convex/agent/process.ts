@@ -7,7 +7,9 @@ import { internal } from "../_generated/api";
 import { env, internalAction } from "../_generated/server";
 import { fail, ok, type ToolResult } from "../activity";
 import { transcribeVoiceNote } from "../integrations/assemblyai";
+import { scrapeProduct } from "../integrations/firecrawl";
 import { VOICE_FALLBACK } from "../lib/notices";
+import { describeProduct, isHttpUrl, type ScrapeResult, toCheckRecord } from "../lib/product";
 import { shouldRespond } from "../lib/respond";
 import { truncateReply } from "../lib/text";
 import { buildAgent, type Executors, MAX_STEPS } from "./mastra";
@@ -54,6 +56,21 @@ export const run = internalAction({
       return null;
     }
 
+    // A product link (docs/03 §4): read the page first so the agent can name
+    // the item, and the new wish starts with a price. Firecrawl's 6 h cache
+    // keeps a re-posted link cheap.
+    const link = c.urls.find(isHttpUrl);
+    let scrape: ScrapeResult | undefined;
+    if (link) {
+      scrape = await scrapeProduct(link, c.group.currency, c.group.minorDigits);
+      if (!scrape.ok) console.warn(`[price] link scrape failed: ${scrape.reason}`);
+    }
+    const product = scrape?.ok
+      ? describeProduct(scrape.product, c.group.currency, c.group.locale)
+      : scrape?.configured
+        ? "could not be read"
+        : undefined;
+
     const model = env.AGENT_MODEL ?? "";
     const calls: Call[] = [];
     const base = { groupId: c.groupId, speakerId: c.speakerId, sourceMessageId: c.messageId };
@@ -76,18 +93,20 @@ export const run = internalAction({
     const quoted = (amount: string | undefined) => amount === undefined || quotedFrom(amount, text);
 
     const executors: Executors = {
-      addWishlistItem: record("addWishlistItem", async (a) =>
-        quoted(str(a.budgetText))
-          ? await ctx.runMutation(internal.wishlist.add, {
-              ...base,
-              forMember: str(a.forMember) ?? "",
-              title: str(a.title) ?? "",
-              notes: str(a.notes),
-              budgetText: str(a.budgetText),
-              url: str(a.url) ?? c.urls[0],
-            })
-          : fail("That budget isn't in the message. Ask for the budget."),
-      ),
+      addWishlistItem: record("addWishlistItem", async (a) => {
+        if (!quoted(str(a.budgetText))) return fail("That budget isn't in the message. Ask for the budget.");
+        const url = str(a.url) ?? link;
+        const scraped = url && url === link && scrape ? scrape : undefined;
+        return await ctx.runMutation(internal.wishlist.add, {
+          ...base,
+          forMember: str(a.forMember) ?? "",
+          title: str(a.title) ?? "",
+          notes: str(a.notes),
+          budgetText: str(a.budgetText),
+          url,
+          scrape: scraped ? toCheckRecord(scraped) : undefined,
+        });
+      }),
       claimItem: record("claimItem", async (a) =>
         await ctx.runMutation(internal.wishlist.claim, { ...base, itemTitle: str(a.itemTitle) ?? "", forMember: str(a.forMember) ?? "" }),
       ),
@@ -115,7 +134,7 @@ export const run = internalAction({
       none: record("none", async () => ok("Nothing to do. Stay silent.")),
     };
 
-    const input = buildPrompt({ ...c, text, voice });
+    const input = buildPrompt({ ...c, text, voice, product });
     try {
       if (!model) throw new Error("AGENT_MODEL is not set (npx convex env set AGENT_MODEL provider/model)");
       const response = await buildAgent(model, executors).generate(input, { maxSteps: MAX_STEPS });

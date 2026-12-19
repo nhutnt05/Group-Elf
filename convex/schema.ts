@@ -107,6 +107,12 @@ export default defineSchema({
     lastPriceMinor: v.optional(v.number()),
     lowestPriceMinor: v.optional(v.number()),
     lastCheckedAt: v.optional(v.number()),
+    lastInStock: v.optional(v.boolean()),
+    // Price in the last drop alert: never alert twice for the same price (lib/priceRule).
+    lastNotifiedPriceMinor: v.optional(v.number()),
+    failures: v.optional(v.number()), // consecutive failed checks; 3 → active = false
+    firecrawlMisses: v.optional(v.number()), // consecutive Firecrawl checks with no price
+    needsBrowser: v.optional(v.boolean()), // 2 Firecrawl misses → go straight to Anchor
     active: v.boolean(),
   })
     .index("by_active", ["active"])
@@ -117,6 +123,9 @@ export default defineSchema({
     priceMinor: v.optional(v.number()),
     inStock: v.optional(v.boolean()),
     checkedAt: v.number(),
+    // Who produced the price. "simulated" = demo.forcePriceCheck with a fake
+    // price; the UI must label it "simulated price drop".
+    source: v.optional(v.union(v.literal("firecrawl"), v.literal("anchor"), v.literal("simulated"))),
   }).index("by_watch", ["watchId", "checkedAt"]),
 
   expenses: defineTable({

@@ -16,14 +16,14 @@ Members: [{id, displayName, aliases}]
 Speaker: {displayName}
 Recent messages (last 8, text/transcripts only)
 Known facts about mentioned members (from Supermemory, ≤ 5)
-Scraped link (if any): {title, priceMinor, currency, inStock}
+Product page of the first link (if any): "{title}", price {formatted by code}, in stock|out of stock   (or "could not be read")
 Message: "{text or transcript}"
 ```
 
 ### 1.3 Tools (Zod schemas — the model passes **strings**, code parses numbers)
 | Tool | Args | Effect |
 |---|---|---|
-| `addWishlistItem` | `forMember: string, title: string, notes?: string, budgetText?: string, url?: string` | resolve member by name/alias; `parseAmount(budgetText)`; insert; start price watch if url |
+| `addWishlistItem` | `forMember: string, title: string, notes?: string, budgetText?: string, url?: string` | resolve member by name/alias; `parseAmount(budgetText)`; insert; start price watch if url. A link for a wish already on that member's list (same url, or a title that contains/is contained in it) is attached to it instead of a second wish. Empty `forMember` → ok=false "Who is this for?" |
 | `claimItem` | `itemTitle: string, forMember: string` | mark claimed by speaker |
 | `addExpense` | `amountText: string, description: string, paidBy?: string, splitAmong?: string[]` | parse amount (fail → ask user), default payer = speaker, default split = all |
 | `getBalances` | — | returns settle-up list (formatted by code) |
@@ -82,6 +82,13 @@ Target ≥ 90% correct tool, 100% no money invented.
 - Cache by URL for 6 h (`priceSnapshots`). Respect failures: mark watch inactive after 3 consecutive failures.
 - Cron: for each active watch, scrape → snapshot → `shouldNotify` → enqueue "📉 {title} for {member} dropped to {price} (was {prev})".
 
+Implementation notes (Day 3 / P3.2):
+- SDK 4.61: `new Firecrawl({ apiKey }).scrape(url, { formats: [{ type: "json", schema, prompt }], onlyMainContent, timeout: 25 s, maxAge: 6 h })` → `doc.json`. JSON mode costs 5 credits a page. The **6 h cache is Firecrawl's `maxAge`** (a re-posted link is served from its cache), and the cron skips watches checked < ~6 h ago; `priceSnapshots` is the history, not the cache.
+- Pure logic lives in `convex/lib/product.ts` (schema, `normalizeProduct`, `scrapeWithFallback`) so the watcher is tested with mocked scrapers. A price whose `currency` differs from the group's is dropped (no conversions); a price `money.ts` can't read (ranges, "from …") is dropped.
+- **Link in a message:** `agent.process` scrapes the first http(s) link with Firecrawl before the model runs and puts one line in the prompt (numbers formatted by code). `addWishlistItem` passes that scrape to `wishlist.add`, which creates the watch and records the first snapshot; if Firecrawl found no price it schedules `priceWatchRun.checkWatch({ skipFirecrawl: true })` (Anchor). No clear recipient → the model asks "Who is this for?" and calls no tool.
+- **Watcher:** `priceWatchRun.runAll` (cron, Node) → `priceWatch.due` (≤ 25 watches, oldest first) → scrape (Firecrawl → Anchor) → `priceWatch.record` (V8): snapshot with `source`, watch + item update (price, stock, image if none), `shouldNotify` with `lastNotifiedPriceMinor`, then a `proactive` outbox message (quiet hours apply; not sent while the group is paused; dedupe `price:<snapshotId>`) and a 📉/📦 activity line. Vietnamese groups get "📉 {title} cho {member} giảm còn {price} (trước {prev})". Back in stock: "📦 {title} for {member} is back in stock!".
+- **Failures:** a check with no price and no stock info counts as a failure; 3 in a row → `active = false`. A missing API key never counts. A bought/removed item turns its watch off.
+
 ## 5. Supermemory — `convex/integrations/supermemory.ts` (SHOULD)
 - Package `supermemory`, env `SUPERMEMORY_API_KEY`.
 - One container tag per group + member: `group:{groupId}:member:{memberId}`.
@@ -102,6 +109,12 @@ Target ≥ 90% correct tool, 100% no money invented.
 - Call the AI web task (`POST /v1/tools/perform-web-task`) with the product URL, a prompt "extract product title, price, currency, in stock", and the same JSON schema as Firecrawl. Use `result` only when `status === "success"`; parse price with `money.ts`.
 - **Always delete the session** (`DELETE /v1/sessions/{id}`) in a `finally` block; sessions bill until closed.
 - Record `source: "firecrawl" | "anchor"` on each `priceSnapshots` row and show it on the board item tooltip (judges see both partners working).
+
+Implementation notes (Day 3 / P3.2):
+- SDK `anchorbrowser` 1.0.0. We call `Sessions.createSession({ body: {} })` ourselves, run `Tools.performWebTask({ body: { url, prompt, output_schema }, query: { sessionId } })`, and `Sessions.deleteSession({ path: { session_id } })` in `finally` (the SDK's `agentTask` helper only closes its Playwright connection, it does not delete the session). Auth: `client.setConfig({ auth: () => ANCHORBROWSER_API_KEY })`.
+- The 1.0.0 types give the sync response as `{ data: { result } }` without `status`; the code rejects any `status` other than `"success"` when one is present, and accepts `result` as an object or a JSON string. To verify live.
+- The package imports `playwright` at top level, so `anchorbrowser` is in `convex.json` → `node.externalPackages` (installed on the server, not bundled).
+- `needsBrowser` is set after 2 Firecrawl checks in a row with no price; a Firecrawl price resets the count.
 
 ## 9b. Hedra — `convex/integrations/hedra.ts` (COULD, wow feature)
 - Hedra v3 API, model `omnihuman-15` (audio-driven character video). Async: submit job → poll `GET /v3/jobs/{id}` or webhook → store video in Convex file storage.

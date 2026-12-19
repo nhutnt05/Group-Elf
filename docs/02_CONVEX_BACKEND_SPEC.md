@@ -80,6 +80,11 @@ priceWatches: defineTable({
   lastPriceMinor: v.optional(v.number()),
   lowestPriceMinor: v.optional(v.number()),
   lastCheckedAt: v.optional(v.number()),
+  lastInStock: v.optional(v.boolean()),
+  lastNotifiedPriceMinor: v.optional(v.number()), // price in the last drop alert (lib/priceRule)
+  failures: v.optional(v.number()), // consecutive failed checks; 3 → active = false
+  firecrawlMisses: v.optional(v.number()), // consecutive Firecrawl checks with no price
+  needsBrowser: v.optional(v.boolean()), // 2 misses → Anchor first (03 §9a)
   active: v.boolean(),
 }).index("by_active", ["active"]).index("by_item", ["itemId"]),
 
@@ -88,6 +93,7 @@ priceSnapshots: defineTable({
   priceMinor: v.optional(v.number()),
   inStock: v.optional(v.boolean()),
   checkedAt: v.number(),
+  source: v.optional(v.union(v.literal("firecrawl"), v.literal("anchor"), v.literal("simulated"))), // UI labels "simulated price drop"
 }).index("by_watch", ["watchId", "checkedAt"]),
 
 expenses: defineTable({
@@ -204,7 +210,7 @@ agentRuns: defineTable({
 ### `santa.ts`
 - `drawDerangement(ids, exclusions, rng) → Map<giver, receiver>`; no self-assignment, honors exclusion pairs (unordered: `[a, b]` blocks a→b and b→a), retries up to 1000 then throws `SantaImpossible`. RNG injectable for tests; production uses `crypto.getRandomValues`.
 ### `priceRule.ts`
-- `shouldNotify(prev, next, lastNotifiedPriceMinor?)` → `"back_in_stock"` if `false→true` (checked first), else `"drop"` if price fell ≥ 5% **and** ≥ 1 minor unit and is still in stock, else `null`. Never notify twice for the same price: pass the price of the last alert; a new drop must go below it (store it on `priceWatches` in P3.2).
+- `shouldNotify(prev, next, lastNotifiedPriceMinor?)` → `"back_in_stock"` if `false→true` (checked first), else `"drop"` if price fell ≥ 5% **and** ≥ 1 minor unit and is still in stock, else `null`. Never notify twice for the same price: pass the price of the last alert; a new drop must go below it (stored as `priceWatches.lastNotifiedPriceMinor`).
 ### `text.ts`
 - `extractUrls`, `mentionsElf` (`elf`, `@elf`, `groupelf`, `yêu tinh` case-insensitive), `truncateReply(280)`.
 
@@ -245,13 +251,13 @@ Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the 
 - `GET /health` — `{ ok: true, time }`.
 
 ## 6. Crons (`convex/crons.ts`)
-- `priceWatch.run` every 6 h (demo: callable manually via `demo.forcePriceCheck`).
+- `priceWatch.run` every 6 h = `priceWatchRun.runAll` (Node): `priceWatch.due` → Firecrawl, Anchor fallback → `priceWatch.record` (see 03 §4). Demo: callable manually via `demo.forcePriceCheck`.
 - `outbox.retry` every 1 min for `pending` older than 30 s (25 per run). Send path: `outboxSend.send` (Node action) → `outbox.claim` (pending + due → `sending`, attempts+1) → Photon → `outbox.markResult` (`sent` / back to `pending` with backoff / `failed` after 3). Known gap: a row stuck in `sending` (action crashed mid-send) is not re-queued yet.
 
 ## 7. Demo helpers (`convex/demo.ts`, internal + guarded by `isDemo`)
 - `demo.seed` — creates "Nguyen Family 🎄" group with 5 members, 4 wishlist items, 3 expenses, 1 event.
 - `demo.reset` — deletes only `isDemo` group data.
-- `demo.forcePriceCheck({itemId, fakePriceMinor?})` — runs the watcher; with `fakePriceMinor` simulates a drop (UI must label "simulated" when used).
+- `demo.forcePriceCheck({itemId, fakePriceMinor?})` — runs the watcher; with `fakePriceMinor` simulates a drop (UI must label "simulated" when used). Implemented (P3.2): the fake price is refused outside `isDemo` groups and must be a positive integer; it writes a snapshot with `source: "simulated"` and the alert ends with "(simulated price drop)". Returns `{status: "no_watch"}` for an item without a link. A drop alert needs an earlier real (or simulated) price to compare with.
 
 ## 8. Tests (`convex-test` + vitest)
 - `ingest` idempotency (same `photonMessageId` twice → 1 row).
