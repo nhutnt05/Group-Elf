@@ -4,8 +4,9 @@
 
 ## 1. Agent (Mastra) — `convex/agent/`
 ### 1.1 Shape
-- `mastra.ts`: create one `Agent` from `@mastra/core` with name `GroupElf`, model from env (default a small fast model), system prompt from `prompts.ts`, tools from `tools.ts`.
-- `process.ts` (`"use node"` internal action): builds context → runs agent → enqueues reply → writes `agentRuns`.
+- `mastra.ts` (`"use node"`): one `Agent` from `@mastra/core` named `GroupElf`, model from env **`AGENT_MODEL`** (`provider/model`; no default — a run fails with a logged error until it is set), system prompt from `prompts.ts`, tools built from `toolSpecs.ts` (Zod contracts shared with tests and evals). `maxSteps: 4`.
+- `process.ts` (`"use node"` internal action `run`): `data.begin` (queued → processing, builds context; paused group → `ignored`) → should-respond rules (`lib/respond.ts`) → agent → `agentRuns.insert` → `data.finish` (status + reply via outbox, dedupe `reply:<messageId>`; dropped if the group was paused meanwhile). Silent when the model calls only `none`; a follow-up question without a tool call is sent. Voice notes without a transcript are `ignored` until P3.1.
+- Tools call internal mutations `wishlist.add`, `wishlist.claim`, `expenses.add`, `expenses.undoLast`, `events.add` and the query `expenses.balancesForAgent`; each returns `{ok, message}` where `message` carries numbers/dates already formatted by code.
 - If Mastra cannot bundle in Convex (gate G4), the same files run inside `bridge/` and tools call Convex via `ConvexHttpClient` with a server-only secret checked by an `internal`-wrapping HTTP endpoint.
 
 ### 1.2 Context given to the model
@@ -27,7 +28,7 @@ Message: "{text or transcript}"
 | `addExpense` | `amountText: string, description: string, paidBy?: string, splitAmong?: string[]` | parse amount (fail → ask user), default payer = speaker, default split = all |
 | `getBalances` | — | returns settle-up list (formatted by code) |
 | `undoLastExpense` | — | soft-delete speaker's last expense |
-| `addEvent` | `title: string, whenText: string, location?: string` | parse date with chrono-node in group timezone; ask if ambiguous |
+| `addEvent` | `title: string, whenText: string, location?: string` | parse date with chrono-node in group timezone; ask if ambiguous. **`whenText` is passed in English** (the model translates the date words, never computes a date): chrono-node's `vi` parser misread common phrases in the Day-2 test ("thứ 7 tuần sau 7 giờ tối" → 7 weeks later). No known day (e.g. "at 7pm") → ask; earlier today → ask |
 | `startSecretSanta` | `budgetText?: string, exclude?: [string,string][]` | draw, store, DM each participant (or reveal links) |
 | `rememberFact` | `aboutMember: string, fact: string` | Supermemory add + local mirror |
 | `recallFacts` | `aboutMember: string` | Supermemory search |
@@ -38,6 +39,12 @@ Message: "{text or transcript}"
 
 Commands `@elf stop / start / forget me / privacy` are handled by code before the agent (02 §4.1) and are never tools.
 
+Implementation notes (Day 2 / P2.2):
+- **Names** resolve on display name or alias with accents/case ignored; "me/I/tôi/tao/mình/em" = speaker, matched **with** accents ("mẹ" is not "me", "Minh" is not "mình").
+- A wish for someone not in the chat ("grandma") creates an **offline member** (`senderHash: "offline:<random>"`, name only). Offline and forgotten members are excluded from the default "split among everyone".
+- **Money guard** in code: `amountText`/`budgetText` must appear in the message text (spaces/case ignored), otherwise the tool returns ok=false and the bot asks — the model cannot invent money even if it tries.
+- **Claims** write the feed line "A gift was claimed" only, and the prompt tells the model not to name the item in the group.
+
 ### 1.4 Reply rules (prompts.ts)
 - Reply in the language of the message (English or Vietnamese).
 - ≤ 280 chars, max 1 emoji, confirm what was saved with the key numbers **as formatted by the tool result** (never re-calculated by the model).
@@ -47,7 +54,7 @@ Commands `@elf stop / start / forget me / privacy` are handled by code before th
 - After a wishlist add for a member with a conflicting fact (e.g. allergy), add a gentle warning.
 
 ### 1.5 Evaluation set (`convex/agent/evals.json`, run by `npm run eval`)
-30 messages (15 EN, 15 VI) with expected tool + args, e.g.:
+30 messages (15 EN, 15 VI) with expected tool + args. `npm run eval` = `npx convex run agent/evals:run` on the dev deployment (its `AGENT_MODEL` + provider key; pass `'{"model":"provider/model"}'` to compare models, `'{"only":"vi"}'` for a subset). Tools are stubs; scored: correct tool, args (loose match), and money strings quoted from the message. E.g.:
 - "Mom wants the blue scarf size M under 50 bucks" → `addWishlistItem{forMember:"Mom", title:"blue scarf", notes:"size M", budgetText:"50 bucks"}`
 - "Tao trả 1tr2 tiền gà tây" → `addExpense{amountText:"1tr2", description:"gà tây"}`
 - "lol that's so funny" (group) → `none`

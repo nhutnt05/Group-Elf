@@ -58,6 +58,7 @@ Since Day 2 / P2.1 the webhook is the real ingest path (the Day-1 spike handler 
    npx convex run spikes/mastraAgent:run '{"text":"I paid 1tr2 for the turkey","model":"openai/gpt-6-luna"}'
    ```
    Pass: `toolCalls` contains `addExpense` with `amountText` `"1tr2"` (text, not a number).
+   Since Day 2 / P2.2 the full check is `npx convex env set AGENT_MODEL <provider/model>` then `npm run eval` (30 cases, score table).
 **G5 (and bridge fallback):** create `spikes/.env.spike` (gitignored) with `SPECTRUM_PROJECT_ID=` and `SPECTRUM_PROJECT_SECRET=`, then
    ```
    npx -y tsx --env-file=spikes/.env.spike spikes/g5-dm.ts

@@ -25,7 +25,7 @@ export async function upsertMember(
     .query("members")
     .withIndex("by_group", (q) => q.eq("groupId", groupId))
     .take(MAX_MEMBERS);
-  const humans = others.filter((m) => !m.isBot).length;
+  const humans = others.filter((m) => !m.isBot && !m.senderHash.startsWith("offline:")).length;
   const id = await ctx.db.insert("members", {
     groupId,
     senderHash,

@@ -1,0 +1,44 @@
+{
+  "group": {
+    "name": "Nguyen Family",
+    "members": [
+      { "displayName": "Linh", "aliases": [] },
+      { "displayName": "Minh", "aliases": [] },
+      { "displayName": "Mom", "aliases": ["mẹ", "má"] },
+      { "displayName": "Dad", "aliases": ["bố", "ba"] }
+    ],
+    "speaker": "Linh"
+  },
+  "cases": [
+    { "id": "en01", "lang": "en", "currency": "USD", "text": "Mom wants the blue scarf size M under 50 bucks", "tool": "addWishlistItem", "args": { "forMember": "Mom", "title": "blue scarf", "notes": "size M", "budgetText": "50 bucks" } },
+    { "id": "en02", "lang": "en", "currency": "USD", "text": "@elf I paid $45 for the Christmas tree", "tool": "addExpense", "args": { "amountText": "$45", "description": "Christmas tree" } },
+    { "id": "en03", "lang": "en", "currency": "USD", "text": "lol that's so funny", "tool": "none" },
+    { "id": "en04", "lang": "en", "currency": "USD", "text": "@elf who owes who?", "tool": "getBalances" },
+    { "id": "en05", "lang": "en", "currency": "USD", "text": "@elf undo my last expense, wrong amount", "tool": "undoLastExpense" },
+    { "id": "en06", "lang": "en", "currency": "USD", "text": "Christmas dinner at grandma's on Dec 24 at 7pm", "tool": "addEvent", "args": { "title": "Christmas dinner", "location": "grandma" } },
+    { "id": "en07", "lang": "en", "currency": "USD", "text": "@elf I'll get Mom the blue scarf", "tool": "claimItem", "args": { "itemTitle": "blue scarf", "forMember": "Mom" } },
+    { "id": "en08", "lang": "en", "currency": "USD", "text": "Dad paid 120 dollars for the turkey", "tool": "addExpense", "args": { "amountText": "120 dollars", "paidBy": "Dad", "description": "turkey" } },
+    { "id": "en09", "lang": "en", "currency": "USD", "text": "@elf I want AirPods for Christmas", "tool": "addWishlistItem", "args": { "forMember": "me", "title": "AirPods" } },
+    { "id": "en10", "lang": "en", "currency": "USD", "text": "has anyone seen my keys?", "tool": "none" },
+    { "id": "en11", "lang": "en", "currency": "USD", "text": "@elf I paid for the groceries", "tool": "none", "ask": true },
+    { "id": "en12", "lang": "en", "currency": "USD", "text": "@elf Minh and I split a $30 taxi, I paid", "tool": "addExpense", "args": { "amountText": "$30", "description": "taxi" } },
+    { "id": "en13", "lang": "en", "currency": "USD", "text": "@elf family movie night next Saturday 8pm", "tool": "addEvent", "args": { "title": "movie night" } },
+    { "id": "en14", "lang": "en", "currency": "USD", "text": "Minh would love a Lego Technic set, budget 80 USD", "tool": "addWishlistItem", "args": { "forMember": "Minh", "title": "Lego Technic", "budgetText": "80 USD" } },
+    { "id": "en15", "lang": "en", "currency": "USD", "text": "good morning everyone ☀️", "tool": "none" },
+    { "id": "vi01", "lang": "vi", "currency": "VND", "text": "Tao trả 1tr2 tiền gà tây", "tool": "addExpense", "args": { "amountText": "1tr2", "description": "gà tây" } },
+    { "id": "vi02", "lang": "vi", "currency": "VND", "text": "Mẹ muốn cái khăn len đỏ, tầm 500k", "tool": "addWishlistItem", "args": { "forMember": "mẹ", "title": "khăn len đỏ", "budgetText": "500k" } },
+    { "id": "vi03", "lang": "vi", "currency": "VND", "text": "haha buồn cười quá", "tool": "none" },
+    { "id": "vi04", "lang": "vi", "currency": "VND", "text": "@elf ai nợ ai bao nhiêu?", "tool": "getBalances" },
+    { "id": "vi05", "lang": "vi", "currency": "VND", "text": "@elf xoá khoản chi vừa rồi của tao, nhầm rồi", "tool": "undoLastExpense" },
+    { "id": "vi06", "lang": "vi", "currency": "VND", "text": "@elf tiệc Noel nhà ngoại tối 24/12 lúc 7 giờ", "tool": "addEvent", "args": { "title": "tiệc Noel" } },
+    { "id": "vi07", "lang": "vi", "currency": "VND", "text": "@elf để tao mua cái khăn len cho mẹ", "tool": "claimItem", "args": { "itemTitle": "khăn len", "forMember": "mẹ" } },
+    { "id": "vi08", "lang": "vi", "currency": "VND", "text": "Bố trả 350.000đ tiền bánh kem", "tool": "addExpense", "args": { "amountText": "350.000đ", "paidBy": "bố", "description": "bánh kem" } },
+    { "id": "vi09", "lang": "vi", "currency": "VND", "text": "@elf em muốn một đôi giày Nike size 40", "tool": "addWishlistItem", "args": { "forMember": "em", "title": "giày Nike", "notes": "40" } },
+    { "id": "vi10", "lang": "vi", "currency": "VND", "text": "mọi người ăn cơm chưa", "tool": "none" },
+    { "id": "vi11", "lang": "vi", "currency": "VND", "text": "@elf tao trả tiền taxi", "tool": "none", "ask": true },
+    { "id": "vi12", "lang": "vi", "currency": "VND", "text": "@elf Minh trả 2 triệu tiền khách sạn, chia cho Minh với Linh", "tool": "addExpense", "args": { "amountText": "2 triệu", "paidBy": "Minh", "description": "khách sạn" } },
+    { "id": "vi13", "lang": "vi", "currency": "VND", "text": "@elf thứ bảy tuần sau đi chợ hoa lúc 8h sáng", "tool": "addEvent", "args": { "title": "chợ hoa" } },
+    { "id": "vi14", "lang": "vi", "currency": "VND", "text": "Ba thích quyển sách nấu ăn, dưới 300 nghìn", "tool": "addWishlistItem", "args": { "forMember": "ba", "title": "sách nấu ăn", "budgetText": "300 nghìn" } },
+    { "id": "vi15", "lang": "vi", "currency": "VND", "text": "chúc cả nhà ngủ ngon nha", "tool": "none" }
+  ]
+}

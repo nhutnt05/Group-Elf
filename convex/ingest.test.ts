@@ -127,12 +127,13 @@ describe("ingest — first message", () => {
     expect(outbox[0].text).toContain(`${APP_URL}/g/${group.shareToken}`);
   });
 
-  test("the stub agent marks a queued message done", async () => {
+  test("the queued message is handed to the agent (internal.agent.process.run)", async () => {
     const t = newT();
     await say(t, PHONES[0], "hi");
     const [msg] = await all(t, "messages");
-    await t.mutation(internal.agent.process.run, { messageId: msg._id });
-    expect((await all(t, "messages"))[0].status).toBe("done");
+    // Agent steps themselves are covered in agent.test.ts.
+    const ctx = await t.mutation(internal.agent.data.begin, { messageId: msg._id });
+    expect(ctx).toMatchObject({ text: "hi", speaker: "Member 1" });
   });
 });
 

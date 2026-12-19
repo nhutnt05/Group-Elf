@@ -8,31 +8,45 @@
  * @module
  */
 
+import type * as activity from "../activity.js";
+import type * as agent_data from "../agent/data.js";
+import type * as agent_evalScore from "../agent/evalScore.js";
+import type * as agent_evals from "../agent/evals.js";
+import type * as agent_mastra from "../agent/mastra.js";
 import type * as agent_process from "../agent/process.js";
+import type * as agent_prompts from "../agent/prompts.js";
+import type * as agent_toolSpecs from "../agent/toolSpecs.js";
+import type * as agentRuns from "../agentRuns.js";
 import type * as board from "../board.js";
 import type * as crons from "../crons.js";
 import type * as dm from "../dm.js";
+import type * as events from "../events.js";
+import type * as expenses from "../expenses.js";
 import type * as groups from "../groups.js";
 import type * as http from "../http.js";
 import type * as integrations_grpcPeers from "../integrations/grpcPeers.js";
 import type * as integrations_photon from "../integrations/photon.js";
 import type * as integrations_photonWebhook from "../integrations/photonWebhook.js";
 import type * as lib_crypto from "../lib/crypto.js";
+import type * as lib_members from "../lib/members.js";
 import type * as lib_money from "../lib/money.js";
 import type * as lib_notices from "../lib/notices.js";
 import type * as lib_photonPayload from "../lib/photonPayload.js";
 import type * as lib_priceRule from "../lib/priceRule.js";
 import type * as lib_quietHours from "../lib/quietHours.js";
+import type * as lib_respond from "../lib/respond.js";
 import type * as lib_santa from "../lib/santa.js";
 import type * as lib_settle from "../lib/settle.js";
 import type * as lib_spectrumSignature from "../lib/spectrumSignature.js";
 import type * as lib_text from "../lib/text.js";
+import type * as lib_when from "../lib/when.js";
 import type * as members from "../members.js";
 import type * as messages from "../messages.js";
 import type * as outbox from "../outbox.js";
 import type * as outboxSend from "../outboxSend.js";
 import type * as spikes_mastraAgent from "../spikes/mastraAgent.js";
 import type * as spikes_photonSend from "../spikes/photonSend.js";
+import type * as wishlist from "../wishlist.js";
 
 import type {
   ApiFromModules,
@@ -41,31 +55,45 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  activity: typeof activity;
+  "agent/data": typeof agent_data;
+  "agent/evalScore": typeof agent_evalScore;
+  "agent/evals": typeof agent_evals;
+  "agent/mastra": typeof agent_mastra;
   "agent/process": typeof agent_process;
+  "agent/prompts": typeof agent_prompts;
+  "agent/toolSpecs": typeof agent_toolSpecs;
+  agentRuns: typeof agentRuns;
   board: typeof board;
   crons: typeof crons;
   dm: typeof dm;
+  events: typeof events;
+  expenses: typeof expenses;
   groups: typeof groups;
   http: typeof http;
   "integrations/grpcPeers": typeof integrations_grpcPeers;
   "integrations/photon": typeof integrations_photon;
   "integrations/photonWebhook": typeof integrations_photonWebhook;
   "lib/crypto": typeof lib_crypto;
+  "lib/members": typeof lib_members;
   "lib/money": typeof lib_money;
   "lib/notices": typeof lib_notices;
   "lib/photonPayload": typeof lib_photonPayload;
   "lib/priceRule": typeof lib_priceRule;
   "lib/quietHours": typeof lib_quietHours;
+  "lib/respond": typeof lib_respond;
   "lib/santa": typeof lib_santa;
   "lib/settle": typeof lib_settle;
   "lib/spectrumSignature": typeof lib_spectrumSignature;
   "lib/text": typeof lib_text;
+  "lib/when": typeof lib_when;
   members: typeof members;
   messages: typeof messages;
   outbox: typeof outbox;
   outboxSend: typeof outboxSend;
   "spikes/mastraAgent": typeof spikes_mastraAgent;
   "spikes/photonSend": typeof spikes_photonSend;
+  wishlist: typeof wishlist;
 }>;
 
 /**

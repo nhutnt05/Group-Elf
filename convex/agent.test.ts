@@ -1,0 +1,261 @@
+// P2.2 — tool mutations and the agent's begin/finish (no model call here;
+// model behaviour is scored by `npm run eval`).
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import schema from "./schema";
+import { modules } from "./test.setup";
+import { senderHash } from "./lib/crypto";
+
+const SECRET = "test-sender-hash-secret";
+const SPACE = "chat-guid-family";
+const newT = () => convexTest(schema, modules);
+type T = ReturnType<typeof newT>;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-19T05:00:00Z")); // Sat 12:00 ICT
+  vi.stubEnv("SENDER_HASH_SECRET", SECRET);
+  vi.stubEnv("PUBLIC_APP_URL", "https://groupelf.test");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+let seq = 0;
+async function say(t: T, phone: string, text: string) {
+  await t.mutation(internal.messages.ingest, {
+    photonSpaceId: SPACE,
+    photonMessageId: `a${++seq}`,
+    senderHash: await senderHash(SECRET, phone),
+    kind: "text",
+    text,
+    urls: [],
+  });
+}
+
+/** Group with Linh (speaker), Minh, Mom; returns ids by name. */
+async function family(t: T) {
+  await say(t, "+84900000001", "hi");
+  await say(t, "+84900000002", "hi");
+  await say(t, "+84900000003", "hi");
+  return await t.run(async (ctx) => {
+    const group = (await ctx.db.query("groups").first())!;
+    const members = await ctx.db.query("members").collect();
+    const names = ["Linh", "Minh", "Mom"];
+    for (const [i, m] of members.entries()) await ctx.db.patch("members", m._id, { displayName: names[i], aliases: i === 2 ? ["mẹ"] : [] });
+    const [linh, minh, mom] = members.map((m) => m._id);
+    return { groupId: group._id, linh, minh, mom };
+  });
+}
+
+const rows = async <N extends "wishlistItems" | "expenses" | "events" | "activity" | "priceWatches" | "members" | "outbox" | "agentRuns">(t: T, table: N) =>
+  await t.run(async (ctx) => await ctx.db.query(table).collect());
+
+describe("addWishlistItem → wishlist.add", () => {
+  test("adds for an alias, parses the budget, starts a price watch, logs activity", async () => {
+    const t = newT();
+    const f = await family(t);
+    const res = await t.mutation(internal.wishlist.add, {
+      groupId: f.groupId, speakerId: f.linh, forMember: "Mẹ", title: "khăn len đỏ", notes: "size M", budgetText: "500k", url: "https://tiki.vn/x",
+    });
+    expect(res.ok).toBe(true);
+    expect(res.message).toContain("500.000");
+    const [item] = await rows(t, "wishlistItems");
+    expect(item).toMatchObject({ forMemberId: f.mom, addedByMemberId: f.linh, budgetMinor: 500_000, status: "open", title: "khăn len đỏ" });
+    expect(await rows(t, "priceWatches")).toHaveLength(1);
+    expect((await rows(t, "activity")).some((a) => a.icon === "🎁" && a.text.includes("Mom"))).toBe(true);
+  });
+
+  test("“me” is the speaker", async () => {
+    const t = newT();
+    const f = await family(t);
+    await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.minh, forMember: "me", title: "AirPods" });
+    expect((await rows(t, "wishlistItems"))[0].forMemberId).toBe(f.minh);
+  });
+
+  test("someone not in the chat becomes an offline member, not counted in splits", async () => {
+    const t = newT();
+    const f = await family(t);
+    const res = await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.linh, forMember: "grandma", title: "tea set" });
+    expect(res.message).toContain("Grandma");
+    const grandma = (await rows(t, "members")).find((m) => m.displayName === "Grandma")!;
+    expect(grandma.senderHash).toMatch(/^offline:/);
+    // A second wish for her reuses the same member.
+    await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.minh, forMember: "Grandma", title: "scarf" });
+    expect((await rows(t, "members")).filter((m) => m.displayName === "Grandma")).toHaveLength(1);
+    // “Split among everyone” = the 3 people in the chat.
+    await t.mutation(internal.expenses.add, { groupId: f.groupId, speakerId: f.linh, amountText: "300k", description: "dinner" });
+    expect((await rows(t, "expenses"))[0].splitAmong).toHaveLength(3);
+    // A new chat member is still "Member 4", not 5.
+    await say(t, "+84900000004", "hi");
+    expect((await rows(t, "members")).at(-1)!.displayName).toBe("Member 4");
+  });
+
+  test("an unreadable budget or empty title is a question, nothing stored", async () => {
+    const t = newT();
+    const f = await family(t);
+    expect((await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.linh, forMember: "Mom", title: "x", budgetText: "a lot" })).ok).toBe(false);
+    expect((await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.linh, forMember: "Mom", title: "  " })).ok).toBe(false);
+    expect(await rows(t, "wishlistItems")).toHaveLength(0);
+  });
+});
+
+describe("claimItem → wishlist.claim", () => {
+  test("claims by partial title; the feed doesn't say what or by whom", async () => {
+    const t = newT();
+    const f = await family(t);
+    await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.mom, forMember: "me", title: "Blue wool scarf" });
+    const res = await t.mutation(internal.wishlist.claim, { groupId: f.groupId, speakerId: f.linh, itemTitle: "blue scarf".split(" ")[0], forMember: "Mom" });
+    expect(res.ok).toBe(true);
+    expect((await rows(t, "wishlistItems"))[0]).toMatchObject({ claimedByMemberId: f.linh, status: "claimed" });
+    const feed = (await rows(t, "activity")).find((a) => a.icon === "🤫")!;
+    expect(feed.text).toBe("A gift was claimed");
+    // Already claimed.
+    expect((await t.mutation(internal.wishlist.claim, { groupId: f.groupId, speakerId: f.minh, itemTitle: "scarf", forMember: "Mom" })).message).toContain("Someone else");
+    expect((await t.mutation(internal.wishlist.claim, { groupId: f.groupId, speakerId: f.linh, itemTitle: "scarf", forMember: "Mom" })).message).toContain("already");
+  });
+
+  test("unknown person, own wish, no match, several matches", async () => {
+    const t = newT();
+    const f = await family(t);
+    await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.mom, forMember: "me", title: "red scarf" });
+    await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.mom, forMember: "me", title: "blue scarf" });
+    const claim = (speakerId: Id<"members">, itemTitle: string, forMember: string) =>
+      t.mutation(internal.wishlist.claim, { groupId: f.groupId, speakerId, itemTitle, forMember });
+    expect((await claim(f.linh, "scarf", "Santa")).ok).toBe(false);
+    expect((await claim(f.mom, "red", "me")).ok).toBe(false);
+    expect((await claim(f.linh, "bike", "Mom")).ok).toBe(false);
+    expect((await claim(f.linh, "scarf", "Mom")).message).toContain("Several");
+  });
+});
+
+describe("addExpense / getBalances / undoLastExpense", () => {
+  test("parses 1tr2, splits among everyone in the chat, settles exactly", async () => {
+    const t = newT();
+    const f = await family(t);
+    const res = await t.mutation(internal.expenses.add, { groupId: f.groupId, speakerId: f.linh, amountText: "1tr2", description: "gà tây" });
+    expect(res).toMatchObject({ ok: true });
+    expect(res.message).toContain("1.200.000");
+    expect((await rows(t, "expenses"))[0]).toMatchObject({ amountMinor: 1_200_000, paidByMemberId: f.linh, deleted: false });
+
+    const bal = await t.query(internal.expenses.balancesForAgent, { groupId: f.groupId });
+    expect(bal.ok).toBe(true);
+    expect(bal.message).toContain("Minh → Linh");
+    expect(bal.message).toContain("Mom → Linh");
+    expect(bal.message).toContain("400.000");
+  });
+
+  test("paidBy and splitAmong by name; bad amounts and unknown names are questions", async () => {
+    const t = newT();
+    const f = await family(t);
+    await t.mutation(internal.expenses.add, {
+      groupId: f.groupId, speakerId: f.linh, amountText: "2 triệu", description: "khách sạn", paidBy: "Minh", splitAmong: ["Minh", "tao", "Minh"],
+    });
+    expect((await rows(t, "expenses"))[0]).toMatchObject({ paidByMemberId: f.minh, splitAmong: [f.minh, f.linh] });
+    const add = (o: Partial<{ amountText: string; paidBy: string; splitAmong: string[] }>) =>
+      t.mutation(internal.expenses.add, { groupId: f.groupId, speakerId: f.linh, amountText: "100k", description: "x", ...o });
+    expect((await add({ amountText: "a lot" })).ok).toBe(false);
+    expect((await add({ amountText: "$45" })).ok).toBe(false); // wrong currency for a VND group
+    expect((await add({ paidBy: "Santa" })).ok).toBe(false);
+    expect((await add({ splitAmong: ["Santa"] })).ok).toBe(false);
+    expect(await rows(t, "expenses")).toHaveLength(1);
+  });
+
+  test("undo removes only the speaker's latest expense", async () => {
+    const t = newT();
+    const f = await family(t);
+    const add = (speakerId: Id<"members">, amountText: string) =>
+      t.mutation(internal.expenses.add, { groupId: f.groupId, speakerId, amountText, description: "x" });
+    await add(f.linh, "100k");
+    await add(f.linh, "200k");
+    await add(f.minh, "300k");
+    const res = await t.mutation(internal.expenses.undoLast, { groupId: f.groupId, speakerId: f.linh });
+    expect(res.message).toContain("200.000");
+    const live = (await rows(t, "expenses")).filter((e) => !e.deleted).map((e) => e.amountMinor);
+    expect(live).toEqual([100_000, 300_000]);
+    expect((await t.mutation(internal.expenses.undoLast, { groupId: f.groupId, speakerId: f.mom })).ok).toBe(false);
+  });
+
+  test("balances with no expenses, and when everyone is even", async () => {
+    const t = newT();
+    const f = await family(t);
+    expect((await t.query(internal.expenses.balancesForAgent, { groupId: f.groupId })).message).toBe("No expenses yet.");
+    await t.mutation(internal.expenses.add, { groupId: f.groupId, speakerId: f.linh, amountText: "100k", description: "x", splitAmong: ["me"] });
+    expect((await t.query(internal.expenses.balancesForAgent, { groupId: f.groupId })).message).toBe("Everyone is even.");
+  });
+
+  test("a forgotten payer still counts in balances", async () => {
+    const t = newT();
+    const f = await family(t);
+    await t.mutation(internal.expenses.add, { groupId: f.groupId, speakerId: f.mom, amountText: "300k", description: "cake" });
+    await t.mutation(internal.members.forget, { memberId: f.mom });
+    const bal = await t.query(internal.expenses.balancesForAgent, { groupId: f.groupId });
+    expect(bal.message).toContain("→ Former member: 100.000");
+  });
+});
+
+describe("addEvent → events.add", () => {
+  test("English whenText in the group timezone", async () => {
+    const t = newT();
+    const f = await family(t);
+    const res = await t.mutation(internal.events.add, { groupId: f.groupId, speakerId: f.linh, title: "Christmas dinner", whenText: "Dec 24 7pm", location: "grandma's" });
+    expect(res.ok).toBe(true);
+    expect((await rows(t, "events"))[0]).toMatchObject({ title: "Christmas dinner", startsAt: new Date("2026-12-24T12:00:00Z").getTime(), location: "grandma's" });
+    expect((await rows(t, "activity")).some((a) => a.icon === "📅")).toBe(true);
+  });
+
+  test("ambiguous or past dates are questions", async () => {
+    const t = newT();
+    const f = await family(t);
+    expect((await t.mutation(internal.events.add, { groupId: f.groupId, speakerId: f.linh, title: "x", whenText: "at 7pm" })).message).toContain("which day");
+    expect((await t.mutation(internal.events.add, { groupId: f.groupId, speakerId: f.linh, title: "x", whenText: "today 8am" })).message).toContain("past");
+    expect(await rows(t, "events")).toHaveLength(0);
+  });
+});
+
+describe("agent begin / finish", () => {
+  test("begin builds the context once; finish queues one reply", async () => {
+    const t = newT();
+    const f = await family(t);
+    await say(t, "+84900000001", "@elf I paid 100k for flowers");
+    const msg = (await t.run(async (ctx) => await ctx.db.query("messages").order("desc").first()))!;
+
+    const c = await t.mutation(internal.agent.data.begin, { messageId: msg._id });
+    expect(c).toMatchObject({ speaker: "Linh", text: "@elf I paid 100k for flowers", group: { currency: "VND", locale: "vi" } });
+    expect(c!.members.map((m) => m.displayName)).toEqual(["Linh", "Minh", "Mom"]);
+    expect(c!.recent.map((r) => r.speaker)).toEqual(["Linh", "Minh", "Mom"]);
+    expect(await t.mutation(internal.agent.data.begin, { messageId: msg._id })).toBeNull(); // already processing
+
+    await t.mutation(internal.agent.data.finish, { messageId: msg._id, status: "done", reply: "Saved 100.000 ₫" });
+    await t.mutation(internal.agent.data.finish, { messageId: msg._id, status: "done", reply: "Saved 100.000 ₫" });
+    const replies = (await rows(t, "outbox")).filter((r) => r.kind === "reply");
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toMatchObject({ text: "Saved 100.000 ₫", target: { kind: "space", spaceId: SPACE } });
+    expect(f.groupId).toBeDefined();
+  });
+
+  test("a paused group: begin ignores the message; a late reply is dropped", async () => {
+    const t = newT();
+    const f = await family(t);
+    await say(t, "+84900000001", "@elf hello");
+    const msg = (await t.run(async (ctx) => await ctx.db.query("messages").order("desc").first()))!;
+    await t.mutation(internal.groups.pause, { groupId: f.groupId });
+    expect(await t.mutation(internal.agent.data.begin, { messageId: msg._id })).toBeNull();
+    expect((await t.run(async (ctx) => await ctx.db.get("messages", msg._id)))!.status).toBe("ignored");
+    await t.mutation(internal.agent.data.finish, { messageId: msg._id, status: "done", reply: "late" });
+    expect((await rows(t, "outbox")).some((r) => r.text === "late")).toBe(false);
+  });
+
+  test("agentRuns.insert stores the audit row", async () => {
+    const t = newT();
+    await family(t);
+    const msg = (await t.run(async (ctx) => await ctx.db.query("messages").first()))!;
+    await t.mutation(internal.agentRuns.insert, {
+      messageId: msg._id, input: "ctx", toolCalls: [{ name: "addExpense", args: "{}", ok: true }], reply: "ok", model: "x/y", latencyMs: 12,
+    });
+    expect((await rows(t, "agentRuns"))[0]).toMatchObject({ model: "x/y", latencyMs: 12 });
+  });
+});

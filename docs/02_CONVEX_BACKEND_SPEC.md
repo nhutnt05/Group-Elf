@@ -222,7 +222,7 @@ agentRuns: defineTable({
 ## 4. Internal mutations (called by agent tools)
 Ingest (called by the webhook only): `messages.ingest` (group: idempotent on `photonMessageId`; upserts group by `photonSpaceId` and member by `(groupId, senderHash)`; runs §4.1 commands; else stores `queued` and schedules `agent.process.run`), `dm.ingest` (1:1: idempotent via `dmEvents`; handles §4.1 commands without the mention; any other text gets a short intro).
 
-Agent tools: `wishlist.add`, `wishlist.claim`, `wishlist.markBought`, `wishlist.attachScrape`, `expenses.add`, `expenses.undoLast`, `events.add`, `santa.createRound`, `memories.add`, `outbox.enqueueMessage` (dedupe by key; helper `enqueue` for mutations), `activity.log`, `messages.setStatus`, `agentRuns.insert`.
+Agent tools (each returns `{ok, message}`; built Day 2 / P2.2 unless marked later): `wishlist.add`, `wishlist.claim`, `wishlist.markBought` (later), `wishlist.attachScrape` (P3.2), `expenses.add`, `expenses.undoLast`, `expenses.balancesForAgent` (query), `events.add`, `santa.createRound`, `memories.add`, `outbox.enqueueMessage` (dedupe by key; helper `enqueue` for mutations), `activity.log`, `messages.setStatus`, `agentRuns.insert`.
 
 Every mutation that changes the board also writes one `activity` row.
 

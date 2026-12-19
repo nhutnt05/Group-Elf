@@ -16,6 +16,9 @@ const app = defineApp({
     SENDER_HASH_SECRET: v.optional(v.string()),
     // Public URL of the web board, for the "<url>/g/<shareToken>" link.
     PUBLIC_APP_URL: v.optional(v.string()),
+    // Mastra model id "provider/model" (docs/03 §1.1). The provider's key
+    // (e.g. OPENAI_API_KEY) is read by Mastra from process.env itself.
+    AGENT_MODEL: v.optional(v.string()),
   },
 });
 

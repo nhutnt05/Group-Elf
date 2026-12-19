@@ -44,7 +44,7 @@ flowchart LR
 4. `agent.process`:
    - audio → download → AssemblyAI → store `transcript`.
    - link(s) → Firecrawl scrape (cached per URL 6 h).
-   - Should we respond? Rules: DM → always. Group → only if mentions `elf`/`@elf`, is a voice note, contains a link, or the classifier says it's an actionable intent with confidence ≥ 0.7. Otherwise mark `ignored` (no reply, no spam).
+   - Should we respond? Rules: DM → always (DMs are answered by `dm.ingest`, not the agent). Group → only if mentions `elf`/`@elf`, is a voice note, contains a link, or it's an actionable intent with confidence ≥ 0.7. Otherwise mark `ignored` (no reply, no spam). The intent score is a keyword heuristic in `convex/lib/respond.ts` (EN/VI: amount + paid, wish + gift/amount, event + time, balances, claims) — no model call for chatter.
    - Mastra agent runs with tools (see 03). Tools call internal mutations.
    - Reply text ≤ 280 chars via Photon. Store `agentRuns` audit row.
 5. Board updates instantly via reactive queries.
