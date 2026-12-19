@@ -4,7 +4,7 @@
 
 ## 1. Agent (Mastra) — `convex/agent/`
 ### 1.1 Shape
-- `mastra.ts` (`"use node"`): one `Agent` from `@mastra/core` named `GroupElf`, model from env **`AGENT_MODEL`** (`provider/model`; no default — a run fails with a logged error until it is set), system prompt from `prompts.ts`, tools built from `toolSpecs.ts` (Zod contracts shared with tests and evals). `maxSteps: 4`.
+- `mastra.ts` (`"use node"`): one `Agent` from `@mastra/core` named `GroupElf`, model from env **`AGENT_MODEL`** (through Mastra Gateway: `mastra/<provider>/<model>` with `MASTRA_GATEWAY_API_KEY`, e.g. `mastra/anthropic/claude-opus-5.5` — Gateway ids use dots; no default — a run fails with a logged error until it is set), system prompt from `prompts.ts`, tools built from `toolSpecs.ts` (Zod contracts shared with tests and evals). `maxSteps: 4`.
 - `process.ts` (`"use node"` internal action `run`): `data.begin` (queued → processing, builds context; paused group → `ignored`) → should-respond rules (`lib/respond.ts`) → agent → `agentRuns.insert` → `data.finish` (status + reply via outbox, dedupe `reply:<messageId>`; dropped if the group was paused meanwhile). Silent when the model calls only `none`; a follow-up question without a tool call is sent. Voice notes without a transcript are `ignored` until P3.1.
 - Tools call internal mutations `wishlist.add`, `wishlist.claim`, `expenses.add`, `expenses.undoLast`, `events.add` and the query `expenses.balancesForAgent`; each returns `{ok, message}` where `message` carries numbers/dates already formatted by code.
 - If Mastra cannot bundle in Convex (gate G4), the same files run inside `bridge/` and tools call Convex via `ConvexHttpClient` with a server-only secret checked by an `internal`-wrapping HTTP endpoint.
