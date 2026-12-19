@@ -1,8 +1,8 @@
 # Hackathon log
 
-- **Project:** group-elf
+- **Project:** GroupElf
 - **Event:** Build Break
-- **What it does:** Not documented yet
+- **What it does:** A holiday assistant for iMessage group chats that turns voice notes, links and messages into a live shared board of wishlists, price drops, Secret Santa, expenses and events (planned in `docs/`; the code is still the Convex starter).
 - **Live app:** not deployed
 - **Repo:** https://github.com/nhutnt05/Group-Elf
 - **Frontend:** not deployed
