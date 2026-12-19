@@ -34,11 +34,11 @@ flowchart LR
 | `convex/` | Convex functions + schema | Source of truth, webhook, scheduling, crons, real-time queries |
 | `convex/agent/` | `"use node"` actions + Mastra | Understand messages, call tools, compose replies |
 | `convex/lib/` | Pure TS | Money parsing, split, settle-up, derangement, price-drop rule (no I/O, fully unit-tested) |
-| `bridge/` | Node 20 script (fallback only) | If Photon webhooks can't reach Convex or `spectrum-ts` can't run in Convex: runs `for await (const [space, msg] of app.messages)` and forwards to Convex; also performs `space.send` for outbound replies queued in Convex |
+| `bridge/` | Node script (fallback only; not needed per Day-1 results, docs/07) | If Photon webhooks can't reach Convex or `spectrum-ts` can't run in Convex: runs `for await (const [space, msg] of app.messages)` and forwards to Convex; also performs `space.send` for outbound replies queued in Convex |
 | `web/` | Vite + React + Tailwind + `convex/react` | Board UI, share-link access, admin with WorkOS |
 
 ## 3. Message lifecycle
-1. Photon delivers inbound message → `POST /photon/webhook` (Convex `httpAction`). Verify signature with the **raw body** per Photon docs (HMAC, timestamp freshness, constant-time compare). Reject → 401.
+1. Photon delivers inbound message → `POST /photon/webhook` (Convex `httpAction`). Verify the signature ourselves with the **raw body** (`convex/lib/spectrumSignature.ts`: HMAC-SHA256 of `v0:{ts}:{body}`, ≤ 5 min, constant-time compare). Reject → 400/401. Do **not** use `app.webhook(req, handler)`: its handler runs after the response, when Convex has already stopped the isolate (docs/07 §2). Ingest **before** returning 200. Payloads carry metadata only (no bytes); unwrap `content.type === "reply"` first.
 2. `internal.messages.ingest` — upsert group (by Photon space id) and member (by `senderHash` = HMAC of the Photon sender id; the raw id is never stored), insert message with `status: "queued"`. If `photonMessageId` already exists → return (idempotent).
 3. `ctx.scheduler.runAfter(0, internal.agent.process, { messageId })`.
 4. `agent.process`:
@@ -50,7 +50,7 @@ flowchart LR
 5. Board updates instantly via reactive queries.
 
 ## 4. Outbound sending
-`internal.outbox` table: `{ spaceId, text, status, attempts }`. A single `sendOutbox` action sends via Photon and marks sent; retries with backoff (max 3). Using an outbox lets both paths (Convex-native send or bridge worker) share the same logic and avoids double sends.
+`internal.outbox` table: `{ spaceId, text, status, attempts }`. A single `sendOutbox` `"use node"` action sends via `spectrum-ts` (`imessage(app).space.get(spaceId)` → `space.send`, gRPC; needs `convex.json` `node.externalPackages` for the gRPC peers, docs/07 §2) and marks sent; retries with backoff (max 3). Using an outbox lets both paths (Convex-native send or bridge worker) share the same logic and avoids double sends.
 
 ## 5. Day-1 verification gates (do before writing features)
 | Gate | Question | If NO |
@@ -59,9 +59,9 @@ flowchart LR
 | G2 | Does `spectrum-ts` (or Photon REST) send messages from a Convex `"use node"` action? | Bridge worker drains `outbox` |
 | G3 | Do voice notes arrive as an attachment with a downloadable URL/bytes? | Accept voice-note transcripts only from DMs, or ship text-only and pitch voice as roadmap |
 | G4 | Does `@mastra/core` Agent bundle in a Convex node action? | Run Mastra agent in bridge worker; keep tools calling Convex via `ConvexHttpClient` + internal key |
-| G5 | Can a DM (1:1 space) be opened to a group member for Secret Santa? | Send each person a private reveal link `/santa/<token>` in the group instead |
+| G5 | Can a DM (1:1 space) be opened to a group member for Secret Santa? | Day-1 decision: **inbound-first** either way. Group gets "DM me `santa`"; the member DMs the line; we match `senderHash` and answer in that DM. Never post personal reveal links in the group (anyone could open them) |
 
-Record results in `docs/07_DAY1_RESULTS.md` (create it).
+Results: `docs/07_DAY1_RESULTS.md` (2026-12-19: all five pass on docs/local checks; live iMessage tests pending). Decision: inbound, outbound and agent are all Convex-native; bridge only if a live test fails.
 
 ## 6. Repository layout
 ```

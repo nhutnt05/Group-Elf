@@ -33,3 +33,6 @@ dist-ssr
 
 # Test coverage
 coverage
+
+# Spike output (voice notes etc.)
+spikes/out/

@@ -55,11 +55,11 @@ Target ≥ 90% correct tool, 100% no money invented.
 
 ## 2. Photon — `convex/integrations/photon.ts`
 - Package `spectrum-ts`. Setup: `Spectrum({ providers: [imessage.config()] })`, credentials `SPECTRUM_PROJECT_ID`, `SPECTRUM_PROJECT_SECRET` (env names per Photon docs).
-- Inbound (preferred): `app.webhook(req, handler)` inside the Convex `httpAction`; verify signatures with `SPECTRUM_WEBHOOK_SECRET` per Photon's verifier rules.
+- Inbound (chosen, docs/07): our own `httpAction` + `convex/lib/spectrumSignature.ts` with `SPECTRUM_WEBHOOK_SECRET`; parse the JSON wire format (https://photon.codes/docs/webhooks/events.md). Not `app.webhook()` (fire-and-forget handler never runs in Convex).
 - Inbound (fallback): bridge `for await (const [space, message] of app.messages)`.
-- Map: `space` → group (`photonSpaceId`), `message.sender?.id` → member, `message.content.type` → kind. Detect DM vs group from the space type (verify field name in Message/Space reference).
+- Map: `space` → group (`photonSpaceId`), `message.sender?.id` → member, `message.content.type` → kind. Detect DM vs group from `space.type` (`"dm" | "group"`). `sender.id` is the E.164 phone number → hash it at once; a DM `space.id` (`any;-;+<E.164>`) also contains the phone, so don't store it.
 - Outbound: `space.send(text)` from `outbox`.
-- Voice notes: verify attachment content type + how to download bytes (gate G3). Store in Convex file storage, pass URL to AssemblyAI.
+- Voice notes: arrive as `content.type: "voice"` (`audio/x-caf`) with an `id` (audio files sent as files: `attachment` with `audio/*`). Bytes: `imessage(app).getAttachment(id, space.phone).read()` in a Node action → Convex file storage → URL to AssemblyAI (docs/07 §1 G3).
 
 ## 3. AssemblyAI — `convex/integrations/assemblyai.ts`
 - Package `assemblyai`, env `ASSEMBLYAI_API_KEY`.

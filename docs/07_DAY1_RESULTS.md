@@ -1,0 +1,90 @@
+# 07 — Day-1 gate results (G1–G5)
+
+Verified 2026-12-19 against Photon **Stable 1.0** (`spectrum-ts` 12.18.0) and `@mastra/core` 1.91.0, Convex 1.51.
+"Local" = anonymous local Convex backend on the dev machine. "Live" = a real iMessage on a real Photon line; needs a Photon project and a cloud Convex deployment (steps in §4).
+
+## 1. Summary
+| Gate | Question | Result | Evidence |
+|---|---|---|---|
+| G1 | Group + DM messages reach a public webhook in Convex? | **YES by docs + local test; live test PENDING** | Signed fake delivery → `200`; forged → `401 signature-mismatch`; 10-min-old → `401 stale-timestamp`; delivery logged with ids masked. Live group delivery not yet seen (needs a line in a real group, see risk R1). |
+| G2 | Send from a Convex `"use node"` action? | **YES by docs (Photon tested it); ours PENDING live** | `spectrum-ts` bundles and runs in a Convex Node action; locally it stops at the credential check (`Cloud iMessage requires projectId and projectSecret`). Photon's own `@spectrum-ts/convex` README records a gRPC send from a Convex Node action that reached Spectrum Cloud. |
+| G3 | Voice notes come with downloadable bytes? | **YES by docs; live PENDING** | Webhook carries `content.type: "voice"` with an `id`; bytes via `imessage(app).getAttachment(id, space.phone).read()`. Spike stores them in Convex file storage for AssemblyAI. |
+| G4 | `@mastra/core` Agent bundles in a Convex Node action? | **YES (bundle + construct); model call PENDING key** | `npx convex run spikes/mastraAgent:ping` → `{ "constructed": true, "agentName": "GroupElf spike" }`. |
+| G5 | Private message to one group member (Secret Santa)? | **YES by docs, with conditions; live PENDING** | DM creation works with the cloud package, but needs the raw sender id at draw time and is outbound-first (deliverability risk). Recommended design: inbound-first, see §3. |
+
+## 2. Decisions
+| Path | Decision | Why |
+|---|---|---|
+| Inbound | **Convex-native**: our own `httpAction` at `POST /photon/webhook` with our own signature check (`convex/lib/spectrumSignature.ts`), then `messages.ingest` before returning `200`. | `app.webhook(req, handler)` cannot work in Convex: the handler runs *after* the response, and Convex stops the isolate when the response returns. |
+| Outbound | **Convex-native**: `sendOutbox` is a `"use node"` action that opens `Spectrum()`, `imessage(app).space.get(spaceId)`, `space.send(text)`, `app.stop()`. | There is no HTTP send endpoint; the SDK talks gRPC. Requires `convex.json` `node.externalPackages` for the gRPC peers + `convex/spikes/grpcPeers.ts` (to become `convex/integrations/grpcPeers.ts`). |
+| Agent | **Convex-native**: Mastra `Agent` inside `agent.process` (`"use node"`). | G4 bundle check passed; Convex Node runtime is Node 24, Mastra needs ≥ 22.13. |
+| Bridge worker | **Not needed** unless the live G1/G2 test fails. Fallback scripts are ready in `spikes/` (`for await … of app.messages`). | |
+| `@spectrum-ts/convex` component | **Not used now**; we copy its patterns. | v0.1.1, its docs page is not published yet, it stores raw inbound messages (sender ids are phone numbers) in its own tables, which breaks our privacy rule, and its sender supports text/markdown only. Revisit if the privacy issue is solved. |
+
+## 3. Facts that change the spec
+1. **Sender ids are phone numbers.** Doc: "for iMessage it's the E.164 phone number". Hash at ingest (already planned).
+2. **DM space ids contain the phone number** (`any;-;+<E.164>`). So `members.dmSpaceId` would store a phone number. Proposal: drop `dmSpaceId`; reply inside the DM delivery's own space instead.
+3. **Secret Santa (G5) should be inbound-first.** Bot-opened DMs are "new conversations" (limit 50 per line per day) and show Apple's "Report Junk" banner. Flow: group gets "🎅 Drawn! DM me `santa` to see yours" → member DMs the line → we match `senderHash` (same sender id in group and DM) → reply with the receiver name (or `/santa/<token>` link) in that DM. No phone or DM id stored.
+4. **Webhook payload never carries bytes or links.** Voice/attachments: fetch by `id` from a Node action. `richlink` carries only `url`.
+5. **Replies are wrapped:** `content.type === "reply"` holds the real content in `content.content`. Albums arrive as `type: "group"` with `items`.
+6. **Groups depend on the plan.** Free/Pro = shared pool: "A normal iMessage from a number that may differ across recipients", "No group creation or inbound group-change events". Business = dedicated line with group support. Existing group chats are listed as supported on the cloud package, but whether a shared-pool line works when added to a family group is the main thing the live G1 test must answer.
+7. **Webhooks are at-least-once**; dedupe on `message.id` (planned as `photonMessageId`). Retries: up to 6 attempts over tens of seconds; endpoint must be public HTTPS (no localhost).
+8. **The local Convex backend can't push while `convex.json` lists `externalPackages`** (500 / EXDEV on Windows). Day-to-day development needs a cloud dev deployment (`npx convex login`). To push locally anyway, rename `convex.json` for that run.
+
+## 4. How to run the live tests (you set the secrets)
+**One-time setup**
+1. Photon dashboard (https://app.photon.codes, Stable): create a project; copy **Project ID** and **Secret** from Settings. Decide the plan (Free/Pro shared pool vs Business dedicated, see §3.6).
+2. Cloud Convex deployment: `npx convex login`, then `npx convex dev` (keep it running). Note the deployment's `https://<name>.convex.site` URL.
+3. Secrets:
+   ```
+   npx convex env set SPECTRUM_PROJECT_ID <project id>
+   npx convex env set SPECTRUM_PROJECT_SECRET <secret>
+   ```
+4. Photon dashboard → **Webhook** tab → add `https://<name>.convex.site/photon/webhook`. The signing secret is shown **once**:
+   ```
+   npx convex env set SPECTRUM_WEBHOOK_SECRET <signing secret>
+   ```
+5. Watch logs in a second terminal: `npx convex logs`.
+
+**G1 + G2:** from your iPhone, DM the line `hi` → expect `[G1] delivery … "spaceType":"dm"` then `[G2] sent in … ms` and a reply on the phone. Then make a group (you + one other person + the line) and send `hello elf` → `[G1] … "spaceType":"group"` (group id printed in full) and a reply in the group. A group message without "elf" is logged but not answered (etiquette).
+**G3:** send a voice note in the DM, then in the group → `[G3] <n> bytes of audio/x-caf stored as <storageId>`. Check the file in the Convex dashboard → Files.
+**G4:** pick the model/provider (open question), set its key, then:
+   ```
+   npx convex env set OPENAI_API_KEY <key>
+   npx convex run spikes/mastraAgent:run '{"text":"I paid 1tr2 for the turkey","model":"openai/gpt-6-luna"}'
+   ```
+   Pass: `toolCalls` contains `addExpense` with `amountText` `"1tr2"` (text, not a number).
+**G5 (and bridge fallback):** create `spikes/.env.spike` (gitignored) with `SPECTRUM_PROJECT_ID=` and `SPECTRUM_PROJECT_SECRET=`, then
+   ```
+   npx -y tsx --env-file=spikes/.env.spike spikes/g5-dm.ts
+   ```
+   In the group type `dm me` (tests A, bot-opened DM); in a DM type `santa` (tests B, inbound-first; prints whether the same sender id was seen in the group).
+   If G1 fails over webhooks, run `spikes/g1-receive.ts` / `spikes/g3-voice.ts` the same way: they use the long-lived stream instead.
+
+Record each live result below with the date and the log line.
+
+## 5. Live results
+| Gate | Date | Result | Log line / note |
+|---|---|---|---|
+| G1 DM | | | |
+| G1 group | | | |
+| G2 | | | |
+| G3 | | | |
+| G4 model call | | | |
+| G5 A (bot-opened DM) | | | |
+| G5 B (inbound-first) | | | |
+
+## 6. Doc quotes relied on
+- Webhook handler timing — https://photon.codes/docs/spectrum-ts/webhooks.md: "The handler is invoked **fire-and-forget** — it runs after the HTTP response is sent."
+- Signature — https://photon.codes/docs/webhooks/verifying-signatures.md: "Recompute the HMAC locally: `HMAC-SHA256(signingSecret, "v0:" + timestamp + ":" + rawBody)`."
+- Space and sender shape — https://photon.codes/docs/webhooks/events.md: "`type` | `"dm" \| "group"`"; "For iMessage DMs, looks like `any;-;+<E.164>`; for groups, a chat GUID"; sender id "for iMessage it's the E.164 phone number".
+- No HTTP send — same page: "There is no public HTTP send-message endpoint, and no "get space by id" call — to reply, run a separate SDK instance".
+- Voice bytes — same page: "To pull the bytes, run a `spectrum-ts` instance … and hand the `id` to the provider's `getAttachment`" (`im.getAttachment(content.id, space.phone)` → `file.read()`).
+- Line model — https://photon.codes/docs/spectrum-ts/providers/imessage/connection-and-routing.md: "Free / Pro | Shared pool … No group creation or inbound group-change events."
+- Deliverability — https://photon.codes/docs/best-practices/imessage-deliverability.md: "Inbound-first integrations never surface the "Report Junk" banner"; "50 new conversations per line per day".
+- Convex sends — `@spectrum-ts/convex` README (npm, v0.1.1): "a Convex isolate is frozen the moment the response is returned"; "gRPC transport | Reached Spectrum Cloud from a Convex Node action"; "`node.externalPackages` is not honoured by the anonymous local backend".
+- Mastra — https://mastra.ai/docs/agents/overview.md: "The constructor takes `{ id, name, instructions, model }`. The `model` property is a string."; tools "MUST be defined via `createTool()`"; "any `openai/<model>` requires `OPENAI_API_KEY`".
+- Convex Node version — `node_modules/convex/docs/functions/runtimes.mdx`: "By default, all actions ran in the Node.js environment are executed in Node.js 24."
+
+## 7. Spike files (delete after Day 2 replaces them)
+`convex/spikes/photonWebhook.ts` (G1), `convex/spikes/photonSend.ts` (G2, G3), `convex/spikes/mastraAgent.ts` (G4), `convex/spikes/grpcPeers.ts`, `spikes/g1-receive.ts`, `spikes/g3-voice.ts`, `spikes/g5-dm.ts`, `spikes/_shared.ts`. Kept as product code: `convex/lib/spectrumSignature.ts` (+ tests), `convex.json`, `convex/convex.config.ts`.
