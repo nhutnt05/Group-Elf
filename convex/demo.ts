@@ -106,6 +106,14 @@ async function seedDemo(ctx: MutationCtx): Promise<{ shareToken: string; created
   await spend(minh, 340_000, "Đèn trang trí", 3);
   await spend(bo, 2_000_000, "Đặt bàn nhà hàng", 1);
 
+  // Facts for "@elf ideas for Linh under 500k" (suggestGifts): likes steer the
+  // search, the allergy removes wool items.
+  const facts: Array<[number, string]> = [
+    [0, "thích nghe nhạc và đọc sách (likes music and books)"],
+    [0, "dị ứng len (allergic to wool)"],
+    [2, "thích trồng cây (likes gardening)"],
+  ];
+  for (const [who, fact] of facts) await ctx.db.insert("memories", { groupId, aboutMemberId: ids[who], fact, createdAt: now - 3 * DAY });
   await ctx.db.insert("events", { groupId, title: "Tiệc Giáng sinh nhà Bà ngoại", startsAt: now + 4 * DAY, location: "Nhà Bà ngoại", createdAt: now - DAY });
 
   const feed: Array<[string, string, number]> = [
@@ -168,6 +176,7 @@ async function deleteGroupData(ctx: MutationCtx, groupId: Id<"groups">) {
   for (const e of await ctx.db.query("events").withIndex("by_group_time", (q) => q.eq("groupId", groupId)).collect()) await ctx.db.delete("events", e._id);
   for (const a of await ctx.db.query("activity").withIndex("by_group_time", (q) => q.eq("groupId", groupId)).collect()) await ctx.db.delete("activity", a._id);
   for (const m of await ctx.db.query("memories").withIndex("by_group_member", (q) => q.eq("groupId", groupId)).collect()) await ctx.db.delete("memories", m._id);
+  for (const g of await ctx.db.query("giftIdeas").withIndex("by_group", (q) => q.eq("groupId", groupId)).collect()) await ctx.db.delete("giftIdeas", g._id);
   for (const c of await ctx.db.query("calls").withIndex("by_group", (q) => q.eq("groupId", groupId)).collect()) await ctx.db.delete("calls", c._id);
   for (const w of await ctx.db.query("wrappedCards").withIndex("by_group", (q) => q.eq("groupId", groupId)).collect()) {
     await ctx.storage.delete(w.storageId);

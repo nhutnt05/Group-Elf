@@ -32,7 +32,8 @@ Message: "{text or transcript}"
 | `startSecretSanta` | `budgetText?: string, participants?: string[], exclude?: [string,string][], redraw?: boolean` | draw, store; group gets "🎅 Drawn! DM me `santa`"; each member DMs the line and gets their own result + `/santa/<token>` link (inbound-first, 07 §3). On success the model reply is dropped: code sends the announcement |
 | `rememberFact` | `aboutMember: string, fact: string` | Supermemory add + local mirror |
 | `recallFacts` | `aboutMember: string` | Supermemory search |
-| `suggestGifts` | `forMember: string, budgetText?: string, hint?: string` | SHOULD. Recall facts (Supermemory: likes, sizes, allergies) → build 2 search queries → Firecrawl search/scrape (Anchor fallback) on shops → return 3 ideas with **real scraped prices** within budget, each excluding conflicting facts (e.g. no wool if allergic). Model only writes the 1-line "why"; prices come from scraped data. Each idea has an "add to wishlist" reply option ("@elf add 2") |
+| `suggestGifts` | `forMember: string, budgetText?: string, hint?: string` | **Implemented P4.4** (notes below). SHOULD. Recall facts (Supermemory: likes, sizes, allergies) → build 2 search queries → Firecrawl search/scrape (Anchor fallback) on shops → return 3 ideas with **real scraped prices** within budget, each excluding conflicting facts (e.g. no wool if allergic). Model only writes the 1-line "why"; prices come from scraped data. Each idea has an "add to wishlist" reply option ("@elf add 2") |
+| `addSuggestedGift` | `ideaNumber: number` | P4.4: "@elf add 2" → idea 2 of the last list (≤ 24 h) goes on the wishlist with its scraped price |
 | `wrapItUp` | — | **Implemented P4.3** (see §9c notes). SHOULD. Compute season stats in code → Treg image model → "Family Wrapped" card stored in `wrappedCards`, shown on board, link sent in chat |
 | `callMember` | `forMember: string, question?: string` | COULD (Week 3–4). Only for members whose phone the group admin added on the board with consent; see §9d |
 | `none` | `reason: string` | no action; agent stays silent in groups |
@@ -44,6 +45,13 @@ Implementation notes (Day 2 / P2.2):
 - A wish for someone not in the chat ("grandma") creates an **offline member** (`senderHash: "offline:<random>"`, name only). Offline and forgotten members are excluded from the default "split among everyone".
 - **Money guard** in code: `amountText`/`budgetText` must appear in the message text (spaces/case ignored), otherwise the tool returns ok=false and the bot asks — the model cannot invent money even if it tries.
 - **Claims** write the feed line "A gift was claimed" only, and the prompt tells the model not to name the item in the group.
+
+Implementation notes (Day 4 / P4.4, suggestGifts):
+- Facts: local `memories` table (Supermemory is not wired). `lib/gifts.ts` reads "likes / thích / mê …" (steer the search) and "allergic to / dị ứng / không thích / ghét …" (exclude) with accent-insensitive whole-word matching.
+- Search: up to 2 queries built **in code** from the `hint` and the likes; Firecrawl `search` (links only, 2 credits per 10 results, `country` VN/US by currency). Each hit (≤ 6) is read with the existing `scrapeProduct` JSON-mode extraction, and up to 2 pages Firecrawl couldn't price go to Anchor. JSON-mode inside `search.scrapeOptions` is not shown in the docs, so it isn't used.
+- An idea must have a price parsed by lib/money in the group's currency, ≤ budget, not out of stock, and no avoided word in its name. Up to 3, de-duplicated.
+- Code sends the numbered list (prices formatted by code); the model's reply is dropped, so it can't invent a product or price. "@elf add 2" → `addSuggestedGift`.
+- Money guard applies to `budgetText`. Evals: en18, en19, vi18, vi19 (38 cases).
 
 ### 1.4 Reply rules (prompts.ts)
 - Reply in the language of the message (English or Vietnamese).

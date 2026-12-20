@@ -72,6 +72,20 @@ export const TOOL_SPECS = {
       redraw: z.boolean().optional().describe("true only if they explicitly ask to redraw / draw again."),
     }),
   },
+  suggestGifts: {
+    description:
+      'Find 3 real gift ideas with real shop prices for someone, e.g. "ideas for Linh under 500k", "gợi ý quà cho mẹ dưới 300k". Code searches shops and sends the list itself.',
+    inputSchema: z.object({
+      forMember: z.string().describe("Who the gift is for, as said (name, \"mom\", \"mẹ\")."),
+      budgetText: z.string().optional().describe('Budget copied EXACTLY as written: "500k", "$40". Never convert or invent.'),
+      hint: z.string().optional().describe('What kind of gift, only if said: "books", "đồ chơi", "headphones".'),
+    }),
+  },
+  addSuggestedGift: {
+    description:
+      'Put one idea from the last gift-ideas list on the wishlist: "@elf add 2", "thêm số 1", "lấy cái thứ 3". Only after a list of numbered ideas.',
+    inputSchema: z.object({ ideaNumber: z.number().int().describe("The idea's number in the list, 1-based.") }),
+  },
   wrapItUp: {
     description:
       'Make the festive "Family Wrapped" card (season recap image with gifts, money and plans) on the board. Use for "wrap it up", "wrapped", "tổng kết", "làm thiệp tổng kết". Code counts the numbers.',

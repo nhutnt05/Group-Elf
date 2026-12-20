@@ -7,7 +7,9 @@ import { internal } from "../_generated/api";
 import { env, internalAction } from "../_generated/server";
 import { fail, ok, type ToolResult } from "../activity";
 import { transcribeStoredAudio, transcribeVoiceNote } from "../integrations/assemblyai";
-import { scrapeProduct } from "../integrations/firecrawl";
+import { scrapeProductWithBrowser } from "../integrations/anchor";
+import { scrapeProduct, searchShops } from "../integrations/firecrawl";
+import { findIdeas, searchQueries } from "../lib/gifts";
 import { captureError } from "../integrations/sentry";
 import { VOICE_FALLBACK } from "../lib/notices";
 import { describeProduct, isHttpUrl, type ScrapeResult, toCheckRecord } from "../lib/product";
@@ -99,6 +101,8 @@ export const run = internalAction({
     // A successful draw is announced by code (santa.createRound); the model's
     // own words are dropped so they can never hint at who got whom.
     let santaDrawn = false;
+    // Gift ideas are sent by code too (prices from scraped pages only).
+    let codeReplied = false;
     const executors: Executors = {
       addWishlistItem: record("addWishlistItem", async (a) => {
         if (!quoted(str(a.budgetText))) return fail("That budget isn't in the message. Ask for the budget.");
@@ -151,6 +155,52 @@ export const run = internalAction({
         if (result.ok) santaDrawn = true;
         return result;
       }),
+      suggestGifts: record("suggestGifts", async (a) => {
+        if (!quoted(str(a.budgetText))) return fail("That budget isn't in the message. Ask for the budget.");
+        const who = await ctx.runQuery(internal.gifts.context, {
+          groupId: c.groupId,
+          speakerId: c.speakerId,
+          forMember: str(a.forMember) ?? "",
+          budgetText: str(a.budgetText),
+        });
+        if (!who.ok) return fail(who.message);
+        const country = who.currency === "VND" ? "VN" : who.currency === "USD" ? "US" : undefined;
+        const searches = await Promise.all(
+          searchQueries({ hint: str(a.hint), likes: who.likes, locale: who.locale }).map((q) => searchShops(q, { limit: 5, country })),
+        );
+        const down = searches.find((s) => !s.ok && !s.configured);
+        if (down) return fail("Gift search isn't switched on yet. Say so briefly.");
+        const ideas = await findIdeas({
+          hits: searches.flatMap((s) => (s.ok ? s.hits : [])),
+          budgetMinor: who.budgetMinor,
+          avoid: who.avoid,
+          scrape: (url) => scrapeProduct(url, who.currency, who.minorDigits),
+          browser: (url) => scrapeProductWithBrowser(url, who.currency, who.minorDigits),
+        });
+        if (ideas.length === 0) return fail("No shop page with a readable price fit. Say you couldn't find priced ideas and ask for a different kind of gift or budget.");
+        const saved = await ctx.runMutation(internal.gifts.save, {
+          groupId: c.groupId,
+          forMemberId: who.forMemberId,
+          budgetMinor: who.budgetMinor,
+          ideas,
+          sourceMessageId: c.messageId,
+        });
+        if (saved.ok) codeReplied = true;
+        return saved;
+      }),
+      addSuggestedGift: record("addSuggestedGift", async (a) => {
+        const picked = await ctx.runQuery(internal.gifts.pick, { groupId: c.groupId, n: Number(a.ideaNumber), now: Date.now() });
+        if (!picked.ok) return fail(picked.message);
+        const { idea } = picked;
+        return await ctx.runMutation(internal.wishlist.add, {
+          ...base,
+          forMember: picked.forName,
+          title: idea.title,
+          url: idea.url,
+          // The price read when the idea was found: the watch starts from it.
+          scrape: { ok: true, source: idea.source, title: idea.title, priceMinor: idea.priceMinor, imageUrl: idea.imageUrl },
+        });
+      }),
       wrapItUp: record("wrapItUp", async () => await ctx.runMutation(internal.wrapped.request, base)),
       none: record("none", async () => ok("Nothing to do. Stay silent.")),
     };
@@ -164,7 +214,7 @@ export const run = internalAction({
       // Silent only when the model chose "none". A tool result or a follow-up
       // question ("how much was it?") without a tool is sent.
       const silent = calls.length > 0 ? !acted : !answer;
-      const reply = !silent && answer && !santaDrawn ? truncateReply(answer) : undefined;
+      const reply = !silent && answer && !santaDrawn && !codeReplied ? truncateReply(answer) : undefined;
       await ctx.runMutation(internal.agentRuns.insert, { messageId, input, toolCalls: calls, reply, model, latencyMs: Date.now() - started });
       await ctx.runMutation(internal.agent.data.finish, { messageId, status: reply || acted ? "done" : "ignored", reply });
     } catch (err) {

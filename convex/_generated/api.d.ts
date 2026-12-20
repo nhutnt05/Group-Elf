@@ -23,6 +23,7 @@ import type * as demo from "../demo.js";
 import type * as dm from "../dm.js";
 import type * as events from "../events.js";
 import type * as expenses from "../expenses.js";
+import type * as gifts from "../gifts.js";
 import type * as groups from "../groups.js";
 import type * as http from "../http.js";
 import type * as integrations_anchor from "../integrations/anchor.js";
@@ -34,6 +35,7 @@ import type * as integrations_photonWebhook from "../integrations/photonWebhook.
 import type * as integrations_sentry from "../integrations/sentry.js";
 import type * as integrations_treg from "../integrations/treg.js";
 import type * as lib_crypto from "../lib/crypto.js";
+import type * as lib_gifts from "../lib/gifts.js";
 import type * as lib_members from "../lib/members.js";
 import type * as lib_money from "../lib/money.js";
 import type * as lib_notices from "../lib/notices.js";
@@ -85,6 +87,7 @@ declare const fullApi: ApiFromModules<{
   dm: typeof dm;
   events: typeof events;
   expenses: typeof expenses;
+  gifts: typeof gifts;
   groups: typeof groups;
   http: typeof http;
   "integrations/anchor": typeof integrations_anchor;
@@ -96,6 +99,7 @@ declare const fullApi: ApiFromModules<{
   "integrations/sentry": typeof integrations_sentry;
   "integrations/treg": typeof integrations_treg;
   "lib/crypto": typeof lib_crypto;
+  "lib/gifts": typeof lib_gifts;
   "lib/members": typeof lib_members;
   "lib/money": typeof lib_money;
   "lib/notices": typeof lib_notices;

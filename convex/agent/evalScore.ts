@@ -9,6 +9,7 @@ const MONEY_ARGS = ["amountText", "budgetText"];
 
 /** Loose match: accents/case ignored; either side may contain the other ("blue scarf" ~ "the blue scarf"). */
 export function argMatches(expected: string, actual: unknown): boolean {
+  if (typeof actual === "number") return String(actual) === expected.trim();
   if (typeof actual !== "string") return false;
   const e = normalizeName(expected);
   const a = normalizeName(actual);

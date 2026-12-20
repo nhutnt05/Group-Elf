@@ -44,3 +44,35 @@ export async function scrapeProduct(
     return { ok: false, source: "firecrawl", reason: message(err), configured: true };
   }
 }
+
+export type ShopHit = { url: string; title?: string };
+
+/**
+ * Web search for shop pages (docs/03 §1.3 suggestGifts). Search only, no
+ * scrape here: 2 credits per 10 results. Each hit is then read with
+ * scrapeProduct (JSON mode), whose price parsing is already proven.
+ * Docs: https://docs.firecrawl.dev/features/search
+ *   `firecrawl.search('firecrawl', { limit: 3, ... })`; "access web results with `result.web`";
+ *   API reference: `country` "ISO country code for geo-targeting search results".
+ * Never throws.
+ */
+export async function searchShops(
+  query: string,
+  opts: { limit: number; country?: string },
+): Promise<{ ok: true; hits: ShopHit[] } | { ok: false; reason: string; configured: boolean }> {
+  const apiKey = env.FIRECRAWL_API_KEY;
+  if (!apiKey) return { ok: false, reason: "FIRECRAWL_API_KEY is not set", configured: false };
+  try {
+    const firecrawl = new Firecrawl({ apiKey });
+    const res = await firecrawl.search(query, { limit: opts.limit, country: opts.country, timeout: FIRECRAWL_TIMEOUT_MS });
+    const hits: ShopHit[] = [];
+    for (const r of res.web ?? []) {
+      const url = "url" in r && typeof r.url === "string" ? r.url : "metadata" in r ? r.metadata?.sourceURL : undefined;
+      const title = "title" in r && typeof r.title === "string" ? r.title : undefined;
+      if (url && isHttpUrl(url)) hits.push({ url, title });
+    }
+    return { ok: true, hits };
+  } catch (err) {
+    return { ok: false, reason: message(err), configured: true };
+  }
+}

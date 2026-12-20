@@ -71,6 +71,9 @@ export async function forgetMember(ctx: MutationCtx, memberId: Id<"members">): P
     .withIndex("by_group_member", (q) => q.eq("groupId", groupId).eq("aboutMemberId", memberId))
     .collect();
   for (const m of memories) await ctx.db.delete("memories", m._id);
+  // Gift ideas picked for them (built from those facts).
+  const ideas = await ctx.db.query("giftIdeas").withIndex("by_group", (q) => q.eq("groupId", groupId)).collect();
+  for (const g of ideas) if (g.forMemberId === memberId) await ctx.db.delete("giftIdeas", g._id);
 
   // What they said: text, transcripts, links, audio — and the agent's copy of it.
   const messages = await ctx.db.query("messages").withIndex("by_member", (q) => q.eq("memberId", memberId)).collect();

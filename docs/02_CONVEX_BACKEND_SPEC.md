@@ -159,6 +159,13 @@ outbox: defineTable({
   createdAt: v.number(),
 }).index("by_status_sendAfter", ["status", "sendAfter"]).index("by_dedupe", ["dedupeKey"]).index("by_group_time", ["groupId", "createdAt"]), // by_group_time: web chat feed + demo reset (P4.3)
 
+giftIdeas: defineTable({                   // suggestGifts results (P4.4); prices from scraped pages only
+  groupId: v.id("groups"), forMemberId: v.id("members"), budgetMinor: v.optional(v.number()),
+  ideas: v.array(v.object({ title: v.string(), url: v.string(), priceMinor: v.number(), imageUrl: v.optional(v.string()),
+    source: v.union(v.literal("firecrawl"), v.literal("anchor")) })),
+  sourceMessageId: v.optional(v.id("messages")), createdAt: v.number(),
+}).index("by_group", ["groupId", "createdAt"]),
+
 wrappedCards: defineTable({                // Treg "Family Wrapped" image
   groupId: v.id("groups"),
   storageId: v.id("_storage"),
@@ -268,6 +275,13 @@ Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the 
 - Outbox: `claim` reports `web: true` for a web-channel group; `outboxSend` then marks the row sent without calling Photon. New index `outbox.by_group_time`.
 - Rate limits (`@convex-dev/rate-limiter`, `convex/rateLimits.ts`): `webMessage` 20 / 10 min per browser (`clientId` = random id in localStorage), `webUpload` 10 / 10 min, `webAll` 300 / 10 min overall, `wrappedCard` 3 / day per group, `wrappedDemo` 20 / hour.
 - `demo.reset` (hourly cron) now also deletes the group's outbox rows, so the chat history resets too.
+
+### 7d. Gift ideas (implemented Day 4 / P4.4, `convex/gifts.ts`)
+- Table `giftIdeas` `{groupId, forMemberId, budgetMinor?, ideas: [{title, url, priceMinor, imageUrl?, source: "firecrawl"|"anchor"}], sourceMessageId?, createdAt}`, index `by_group [groupId, createdAt]`. Prices are only ever from scraped pages. Deleted by `demo.reset` and by `forget me` (ideas made for that person).
+- `gifts.context` (internal query): resolves the person, parses the budget with lib/money, reads facts from `memories` (Supermemory not wired yet) → `avoid` / `likes` terms (`lib/gifts.ts`).
+- `gifts.save`: stores the list, sends the numbered list written by code (`ideasText`), logs "N gift ideas found for X" (no prices, no products).
+- `gifts.pick({n})`: idea n of the latest list if under 24 h old; the `addSuggestedGift` tool then calls `wishlist.add` with the scraped price, so the new wish starts with a price watch.
+- `demo.seed` adds 3 facts (Linh: likes music and books, allergic to wool; Mẹ: likes gardening).
 
 ### 7c. Family Wrapped (implemented Day 4 / P4.3, `convex/wrapped.ts`, `convex/wrappedRun.ts`)
 - `wrapped.request` (tool `wrapItUp`): needs `TREG_TOKEN`, checks the cap, schedules `wrappedRun.generate`.

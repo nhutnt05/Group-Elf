@@ -206,6 +206,25 @@ export default defineSchema({
     // The "Try it now" web chat reads the demo group's sent messages from here.
     .index("by_group_time", ["groupId", "createdAt"]),
 
+  // suggestGifts results, so "@elf add 2" can add idea 2 (docs/03 §1.3).
+  // Prices are from scraped pages (Firecrawl / Anchor), never from the model.
+  giftIdeas: defineTable({
+    groupId: v.id("groups"),
+    forMemberId: v.id("members"),
+    budgetMinor: v.optional(v.number()),
+    ideas: v.array(
+      v.object({
+        title: v.string(),
+        url: v.string(),
+        priceMinor: v.number(),
+        imageUrl: v.optional(v.string()),
+        source: v.union(v.literal("firecrawl"), v.literal("anchor")),
+      }),
+    ),
+    sourceMessageId: v.optional(v.id("messages")),
+    createdAt: v.number(),
+  }).index("by_group", ["groupId", "createdAt"]),
+
   // Treg "Family Wrapped" image
   wrappedCards: defineTable({
     groupId: v.id("groups"),
