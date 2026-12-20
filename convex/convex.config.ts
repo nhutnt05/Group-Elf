@@ -19,6 +19,8 @@ const app = defineApp({
     PUBLIC_APP_URL: v.optional(v.string()),
     // Mastra model id "provider/model" (docs/03 §1.1). The provider's key
     // (e.g. OPENAI_API_KEY) is read by Mastra from process.env itself.
+    // Read in agent.data.begin (default runtime): on dev, Node actions kept a
+    // stale value after `npx convex env set AGENT_MODEL …`.
     AGENT_MODEL: v.optional(v.string()),
     // AssemblyAI (docs/03 §3): voice notes → transcript.
     ASSEMBLYAI_API_KEY: v.optional(v.string()),

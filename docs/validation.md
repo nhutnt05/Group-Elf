@@ -20,24 +20,50 @@ which is how a group settles when nobody nets the debts.
 ## 2. Agent: right action, no invented money
 
 `npm run eval` runs the 38 cases in `convex/agent/evals.json` (19 English, 19 Vietnamese)
-against the real model (`mastra/anthropic/claude-opus-5.5` through the Mastra gateway).
+against the real model through the Mastra gateway.
 Tools are stubs during the eval; it scores which tool the model picked, its arguments,
 and whether every amount it passed is copied from the message.
 
 | Run | Date | Result |
 |---|---|---|
-| Full eval | 2026-12-20 | **Incomplete.** The first 29 cases (en01–en15, vi01–vi14) ran: **29 / 29 right tool, 29 / 29 right arguments, 0 invented amounts.** After that the Mastra gateway returned `402 organization_budget_insufficient` for every call, so the last 9 cases (vi15, en16–en19, vi16–vi19: Secret Santa, Wrapped, gift ideas) have no result. |
+| **Full eval, `mastra/anthropic/claude-haiku-5.5` (the live model since 2026-12-20)** | 2026-12-20 | **38 / 38 right tool (100%), 36 / 38 right arguments (94.7%), 0 invented amounts, 0 model errors.** The 2 argument misses (vi07, vi08) translated the person's name ("mẹ" → "Mom", "Bố" → "Dad"); the tool still resolves both through member aliases. |
+| Full eval, `mastra/anthropic/claude-opus-5.5` | 2026-12-20 | **Incomplete.** The first 29 cases (en01–en15, vi01–vi14) ran: **29 / 29 right tool, 29 / 29 right arguments, 0 invented amounts.** After that the Mastra gateway returned `402 organization_budget_insufficient` for every call, so the last 9 cases (vi15, en16–en19, vi16–vi19: Secret Santa, Wrapped, gift ideas) have no result. |
+| Same 38 cases on `mastra/anthropic/claude-sonnet-5.5` | 2026-12-20 | **No result.** Every call got `402`: the remaining budget covers Haiku calls but not Sonnet or Opus. |
 | Single case en01 | 2026-12-19 | Right tool, right arguments, money quoted |
 
-The 402 also stops the live demo from replying until the gateway budget is topped up.
-Today a failed model call is logged (`agentRuns.error`, Sentry) but the chat gets no reply.
+Scoring fix found during this run: a case whose model call failed used to count as right
+when the expected action was "none". `convex/agent/evals.ts` now scores every failed call
+as wrong and reports `errors`. The Opus numbers above count only the 29 cases that ran
+without an error.
+
+Opus 5.5 reserves more budget per call than the account had left, so the live model on
+dev is now Haiku 5.5 (`npx convex env set AGENT_MODEL mastra/anthropic/claude-haiku-5.5`).
+A failed model call is logged (`agentRuns.error`, Sentry) and, since this validation, the
+chat gets a short note ("Couldn't do that just now, try again in a minute") instead of silence.
 
 ## 3. Reply latency
 
-**Not measured yet.** Planned: 10 text and 10 voice messages through the public web chat,
-measuring from the message being stored to the reply being ready
-(`messages._creationTime` → `outbox.sentAt`). Blocked by the gateway budget (§2).
-The test voice notes are ready (Windows text-to-speech WAV files).
+Measured 2026-12-20 on the **dev** deployment (production is not deployed), through the
+public web chat, one message at a time, model `mastra/anthropic/claude-haiku-5.5`.
+Latency = message stored → reply ready to deliver (`messages._creationTime` →
+`outbox.sentAt`). On the web channel the reply appears in the chat at that moment; for
+iMessage, Photon's delivery time would come on top and has not been measured.
+
+| | Runs | Replied | p50 | Fastest | Slowest |
+|---|---|---|---|---|---|
+| Text | 10 | 10 | **2.8 s** | 2.3 s | 4.5 s |
+| Voice note (5–6 s of speech, WAV, AssemblyAI then the agent) | 10 | 10 | **5.8 s** | 5.3 s | 16.9 s |
+
+The messages were 4 wishlist adds, 3 expenses, 2 balance questions and 1 question the
+agent has no tool for ("what's on Mom's wishlist?"); voice notes said the same lines,
+made with Windows text-to-speech. All 20 picked the expected tool. The 16.9 s voice run
+spent 5.9 s in the agent; the other 11 s passed before the run started and is not
+explained yet. One real run of each kind is in `docs/proof/run-trace.json`.
+
+Found while measuring: an expense "split with everyone" is split among the 4 people in
+the chat (Grandma is on the board but not in the chat), and the model's reply then
+doubts the split ("the group has 5 members, so the split may be off"). The amounts are
+right; the wording is confusing.
 
 ## 4. Features tried live (dev deployment, web channel)
 
@@ -64,4 +90,6 @@ The test voice notes are ready (Windows text-to-speech WAV files).
 - **Supermemory, WorkOS, Composio**: planned, not wired. Gift ideas read facts from the
   local `memories` table instead of Supermemory.
 - **Gift ideas** depend on what the shop's search page shows; eBay titles can be cut off.
-- **Model cost**: the agent runs on a large model; the gateway budget ran out during this validation.
+- **Model**: the live agent runs on Haiku 5.5 because the gateway budget could not cover Opus 5.5 calls.
+- **Env vars in Node actions**: on dev, `"use node"` actions kept an old `AGENT_MODEL` after
+  `npx convex env set`; the agent now reads it in a default-runtime mutation (docs/07 §6).

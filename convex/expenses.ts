@@ -60,7 +60,15 @@ export const add = internalMutation({
     const amount = formatAmount(amountMinor, group.currency, group.locale);
     const payerName = byId.get(payer)?.displayName ?? "Someone";
     await logActivity(ctx, group._id, "💸", `${payerName} paid ${amount} for ${description}`, args.sourceMessageId);
-    return ok(`Saved: ${payerName} paid ${amount} for ${description}, split ${splitAmong.length} ways.`);
+    // Say exactly who shares it, so the reply never doubts a correct split
+    // ("the group has 5 members…" when one of them isn't in the chat).
+    const sharers = splitAmong.map((id) => byId.get(id)?.displayName ?? "someone").join(", ");
+    const who = among.length > 0 ? sharers : `everyone in the chat: ${sharers}`;
+    const offline = among.length > 0 ? [] : members.filter((m) => !m.isBot && m.senderHash.startsWith("offline:")).map((m) => m.displayName);
+    const note = offline.length
+      ? ` ${offline.join(", ")} ${offline.length > 1 ? "are" : "is"} on the board but not in the chat, so not included. That's correct, don't ask about it.`
+      : "";
+    return ok(`Saved: ${payerName} paid ${amount} for ${description}, split ${splitAmong.length} ways (${who}).${note}`);
   },
 });
 

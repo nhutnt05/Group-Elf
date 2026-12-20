@@ -1,7 +1,7 @@
 // Wishlist tools (docs/03 §1.3 addWishlistItem, claimItem). Called by the agent.
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation, type MutationCtx } from "./_generated/server";
+import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { fail, groupMembers, logActivity, ok, toolResultValidator, toRefs } from "./activity";
 import { randomToken } from "./lib/crypto";
 import { displayNameFrom, normalizeName, resolveMember } from "./lib/members";
@@ -174,5 +174,43 @@ export const claim = internalMutation({
     // Surprise protection: the feed never says what was claimed or by whom.
     await logActivity(ctx, group._id, "🤫", "A gift was claimed");
     return ok("Claimed. Keep it secret: don't repeat the item in the reply.");
+  },
+});
+
+/**
+ * "What's on Mom's wishlist?" (tool getWishlist). The reply is read in the
+ * group, where the person themself may be: claims are never mentioned, only
+ * what is wished, the budget and the last checked price (docs/03 §1.4).
+ */
+export const forAgent = internalQuery({
+  args: { groupId: v.id("groups"), speakerId: v.id("members"), forMember: v.string() },
+  returns: toolResultValidator,
+  handler: async (ctx, args) => {
+    const group = await ctx.db.get("groups", args.groupId);
+    if (!group) return fail("Group not found.");
+    const members = await groupMembers(ctx, group._id);
+    const who = resolveMember(args.forMember, toRefs(members), args.speakerId);
+    if (who.kind !== "found") return fail(`I don't know who "${args.forMember}" is. Ask whose wishlist.`);
+    const name = members.find((m) => m._id === who.id)?.displayName ?? "them";
+    const items = (
+      await ctx.db
+        .query("wishlistItems")
+        .withIndex("by_group_for", (q) => q.eq("groupId", group._id).eq("forMemberId", who.id as Id<"members">))
+        .collect()
+    ).filter((i) => i.status !== "removed");
+    if (items.length === 0) return ok(`${name}'s wishlist is empty.`);
+    const money = (m: number) => formatAmount(m, group.currency, group.locale);
+    const lines = items.slice(0, 10).map((i) => {
+      const extra = [
+        i.notes,
+        i.budgetMinor !== undefined ? `budget ${money(i.budgetMinor)}` : undefined,
+        i.priceMinor !== undefined ? `last checked price ${money(i.priceMinor)}` : undefined,
+      ].filter(Boolean);
+      return `${i.title}${extra.length ? ` (${extra.join(", ")})` : ""}`;
+    });
+    const more = items.length > 10 ? ` …and ${items.length - 10} more on the board.` : "";
+    return ok(
+      `${name}'s wishlist: ${lines.join("; ")}.${more} Never say whether anything is claimed or bought: the board shows that to everyone except ${name}.`,
+    );
   },
 });

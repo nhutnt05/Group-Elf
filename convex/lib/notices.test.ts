@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { boardLink, privacyNotice, welcomeNotice } from "./notices";
+import { agentErrorNotice, boardLink, privacyNotice, welcomeNotice } from "./notices";
 
 describe("notices", () => {
   test("boardLink joins without a double slash", () => {
@@ -16,6 +16,13 @@ describe("notices", () => {
     const vi = welcomeNotice("https://elf.app/g/tok", "vi");
     expect(vi).toContain("https://elf.app/g/tok");
     expect(vi).toContain("@elf dừng");
+  });
+
+  test("model failure: retry only when nothing was saved, in the group's language", () => {
+    expect(agentErrorNotice("en")).toContain("try again");
+    expect(agentErrorNotice("en", true)).toContain("Saved to the board");
+    expect(agentErrorNotice("en", true)).not.toContain("try again");
+    expect(agentErrorNotice("vi")).toContain("thử lại");
   });
 
   test("privacy notice has the link only when given", () => {

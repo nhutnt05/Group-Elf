@@ -4,7 +4,7 @@
 
 ## 1. Agent (Mastra) — `convex/agent/`
 ### 1.1 Shape
-- `mastra.ts` (`"use node"`): one `Agent` from `@mastra/core` named `GroupElf`, model from env **`AGENT_MODEL`** (through Mastra Gateway: `mastra/<provider>/<model>` with `MASTRA_GATEWAY_API_KEY`, e.g. `mastra/anthropic/claude-opus-5.5` — Gateway ids use dots; no default — a run fails with a logged error until it is set), system prompt from `prompts.ts`, tools built from `toolSpecs.ts` (Zod contracts shared with tests and evals). `maxSteps: 4`.
+- `mastra.ts` (`"use node"`): one `Agent` from `@mastra/core` named `GroupElf`, model from env **`AGENT_MODEL`** (through Mastra Gateway: `mastra/<provider>/<model>` with `MASTRA_GATEWAY_API_KEY`, e.g. `mastra/anthropic/claude-haiku-5.5`, the dev model since Day 5 (Opus 5.5 needs more gateway budget per call); Gateway ids use dots; no default, a run fails with a logged error until it is set. `AGENT_MODEL` is read in `agent.data.begin` (default runtime) and handed to the Node action, because Node actions on dev kept a stale value after `npx convex env set`), system prompt from `prompts.ts`, tools built from `toolSpecs.ts` (Zod contracts shared with tests and evals). `maxSteps: 4`.
 - `process.ts` (`"use node"` internal action `run`): `data.begin` (queued → processing, builds context; paused group → `ignored`) → should-respond rules (`lib/respond.ts`) → agent → `agentRuns.insert` → `data.finish` (status + reply via outbox, dedupe `reply:<messageId>`; dropped if the group was paused meanwhile). Silent when the model calls only `none`; a follow-up question without a tool call is sent. Voice notes without a transcript are `ignored` until P3.1.
 - Tools call internal mutations `wishlist.add`, `wishlist.claim`, `expenses.add`, `expenses.undoLast`, `events.add` and the query `expenses.balancesForAgent`; each returns `{ok, message}` where `message` carries numbers/dates already formatted by code.
 - If Mastra cannot bundle in Convex (gate G4), the same files run inside `bridge/` and tools call Convex via `ConvexHttpClient` with a server-only secret checked by an `internal`-wrapping HTTP endpoint.
@@ -60,6 +60,7 @@ Implementation notes (Day 4 / P4.4, suggestGifts):
 - If a required value is missing/ambiguous (who? how much?) ask one short question; do not guess money.
 - Never reveal Secret Santa assignments in the group. Never reveal claimed gifts to the recipient.
 - Group chat: stay silent unless addressed, voice note, link, or clear actionable intent.
+- Model call fails (gateway error, budget, timeout) on a message we would answer: one short code-written note in the group's language (`agentErrorNotice`): "Couldn't do that just now, try again in a minute", or "Saved to the board, but I couldn't finish my reply" when a tool already saved something (so nobody retries into a duplicate). No note when code already replied (Secret Santa draw, gift ideas). Added Day 5.
 - After a wishlist add for a member with a conflicting fact (e.g. allergy), add a gentle warning.
 
 ### 1.5 Evaluation set (`convex/agent/evals.json`, run by `npm run eval`)

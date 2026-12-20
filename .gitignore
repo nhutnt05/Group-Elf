@@ -38,3 +38,4 @@ coverage
 spikes/out/
 
 PROMPTS.md
+docs/*

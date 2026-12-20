@@ -2,29 +2,78 @@
 
 - **Project:** GroupElf
 - **Event:** Build Break
-- **What it does:** A holiday assistant for iMessage group chats that turns voice notes, links and messages into a live shared board of wishlists, price drops, Secret Santa, expenses and events (planned in `docs/`; the code is still the Convex starter).
+- **What it does:** A holiday assistant for family iMessage group chats that turns messages, links and voice notes into a live shared board of wishlists, price drops, Secret Santa, shared expenses and events, with a public "Try it now" web chat for people without an iPhone.
 - **Live app:** not deployed
 - **Repo:** https://github.com/nhutnt05/Group-Elf
 - **Frontend:** not deployed
 - **Convex deployment:** not deployed
-- **Components:** none
-- **Partner stack:** convex
-- **Convex features:** schema, tables, queries, mutations, realtime queries
+- **Components:** @convex-dev/rate-limiter
+- **Partner stack:** convex, firecrawl, treg, photon, mastra, assemblyai, sentry, anchorbrowser
+- **Convex features:** schema, tables, indexes, queries, mutations, actions, HTTP actions, crons, scheduled functions, file storage, realtime queries, registered component
 - **Auth:** none
-- **AI models:** none
-- **Started:** 2026-12-19T03:49:00Z
-- **Last updated:** 2026-12-19T03:54:16Z
+- **AI models:** mastra/anthropic/claude-haiku-5.5 (agent, through the Mastra gateway; claude-opus-5.5 before 2026-12-20), assemblyai-stt-3-7 (voice notes), replicate.image-gen.flux-schnell (Wrapped card, through Treg)
+- **Started:** 2026-12-19T04:39:47Z
+- **Last updated:** 2026-12-20T11:04:31Z
 
 ## Partner evidence
 
-- **Convex:** backend for the starter chat, message schema, list query and send mutation (`convex/schema.ts`, `convex/messages.ts`, `src/main.tsx`, `src/Chat/Chat.tsx`)
+- **Convex:** backend, schema, webhook, scheduler, crons, live board queries, rate-limiter component (`convex/schema.ts`, `convex/http.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `src/pages/BoardPage.tsx`)
+- **Firecrawl:** reads product pages and shop search pages for real prices, price watch and gift ideas (`convex/integrations/firecrawl.ts`, `convex/priceWatchRun.ts`, `convex/agent/process.ts`)
+- **Treg:** generates the "Family Wrapped" card image with `flux-schnell` (`convex/lib/treg.ts`, `convex/integrations/treg.ts`, `convex/wrappedRun.ts`)
+- **Photon:** receives iMessage group and DM webhooks and sends replies with `spectrum-ts` (`convex/integrations/photonWebhook.ts`, `convex/integrations/photon.ts`, `convex/outboxSend.ts`)
+- **Mastra:** the agent that turns a chat message into one tool call (`convex/agent/mastra.ts`, `convex/agent/process.ts`)
+- **AssemblyAI:** transcribes voice notes from iMessage and the web chat (`convex/integrations/assemblyai.ts`)
+- **Sentry:** error capture in Node actions and the web app, ids only (`convex/integrations/sentry.ts`, `src/instrument.ts`)
+- **Anchor Browser:** fallback page reader when Firecrawl can't price a page (`convex/integrations/anchor.ts`)
 
 ## Log
 
-### 2026-12-19 - working tree
-Started the project as a Convex app from the `react-vite-shadcn` template
-(React, Vite, Tailwind, shadcn/ui). The app is still the starter chat: a
-`messages` table, a `list` query and a `send` mutation, read live in the UI
-with `useQuery` and `useMutation`. No commits yet, so the start time is the
-scaffold time on disk. Convex features: schema, query, mutation, realtime
-queries (`convex/schema.ts`, `convex/messages.ts`, `src/Chat/Chat.tsx`).
+### 2026-12-19 - 1519ae9
+Replaced the starter chat with the GroupElf project structure and Day 1 spikes
+that check iMessage delivery through Photon, sending from a Convex Node action,
+and a Mastra agent inside Convex. Added coverage reporting
+(`convex/spikes/`, `convex/integrations/photon.ts`).
+
+### 2026-12-19 - 0f3d6e1
+Messages from a group chat now reach the agent: signed Photon webhook, idempotent
+ingest with hashed sender ids, "@elf stop / forget me" handled in code, and the
+first tools (wishlist add and claim, expenses with integer money and settle-up).
+Convex features: HTTP actions, mutations, scheduled functions
+(`convex/http.ts`, `convex/messages.ts`, `convex/wishlist.ts`, `convex/lib/money.ts`).
+
+### 2026-12-19 - 9db7663
+Voice notes are transcribed with AssemblyAI before the agent runs. Product links
+are read with Firecrawl (Anchor Browser as fallback), start a price watch, and a
+6-hour cron posts price drops outside quiet hours. Convex features: actions,
+crons, file storage (`convex/integrations/assemblyai.ts`,
+`convex/integrations/firecrawl.ts`, `convex/integrations/anchor.ts`, `convex/crons.ts`).
+
+### 2026-12-19 - 058aace
+Live web board at `/g/:shareToken` with wishlists, money, events and activity,
+a Santa reveal page, and a demo family. Secret Santa draws in code and each
+person asks for their result in a private chat. Added Sentry and Vercel config
+(`src/pages/BoardPage.tsx`, `convex/board.ts`, `convex/santa.ts`, `vercel.json`).
+
+### 2026-12-20 - 8aeda33
+"Try it now" web chat on the landing page runs the same pipeline as iMessage,
+with rate limits from the `@convex-dev/rate-limiter` component. "@elf wrap it up"
+makes a Family Wrapped card with Treg. Gift ideas read shop pages for real
+prices within budget and skip known allergies; "@elf add 2" puts one on the
+wishlist (`convex/webChat.ts`, `convex/rateLimits.ts`, `convex/wrapped.ts`, `convex/gifts.ts`).
+
+### 2026-12-20 - b25052e
+Switched the product to English for the global submission: an English demo
+family in USD, English landing copy, and notices in the group's language. Gift
+ideas for USD read eBay search pages. Settle-up was checked on 10,000 random
+groups with 0 cents lost (`convex/lib/notices.ts`, `convex/demo.ts`,
+`scripts/settle-proof.ts`, `docs/validation.md`).
+
+### 2026-12-20 - working tree
+When the model call fails, the chat now gets a short note in the group's
+language instead of silence, and says "saved" if a tool already wrote something
+The agent eval now
+scores a failed model call as wrong instead of passing it. The live agent moved to
+Claude Haiku 5.5 and reads its model in a mutation, and a proof pack records 38/38 right
+actions, text p50 2.8 s and voice p50 5.8 s on dev (`convex/agent/process.ts`,
+`convex/lib/notices.ts`, `convex/agent/evals.ts`, `convex/agent/data.ts`, `docs/validation.md`,
+`docs/proof/run-trace.json`).

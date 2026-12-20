@@ -12,9 +12,9 @@ live board beside it updates. The demo is public, rate-limited, and resets every
 The model never produces a number. It passes the amount as the words you typed
 ("$45", "1tr2"); `convex/lib/money.ts` parses them into integer cents or đồng, and the
 tool refuses an amount that isn't in the message. Splits and settle-up are plain code:
-10,000 random groups, 0 minor units lost (`scripts/settle-proof.ts`). In the eval run,
-29 of 29 completed cases had the right action and 0 invented amounts; 9 cases did not
-run because the model budget ran out.
+10,000 random groups, 0 minor units lost (`scripts/settle-proof.ts`). In the agent eval
+(38 English and Vietnamese messages, Haiku 5.5): 38 of 38 picked the right action and 0
+amounts were invented.
 
 **3. What do you store about my family?**
 Display names, wishlist items, expenses, events and a few short notes. Phone numbers and
@@ -52,5 +52,6 @@ planned and not wired.
 **8. What doesn't work yet?**
 A message from a real iMessage group has not been seen end to end yet (webhook signature
 checks are tested with signed test deliveries; the live Photon round trip is pending).
-Reply latency has not been measured. Production is not deployed. When the model call
-fails, the chat gets no reply. Details in `docs/validation.md` §5.
+Reply latency was measured on the dev deployment (text p50 2.8 s, voice p50 5.8 s), not on
+production, which is not deployed. The agent runs on Haiku 5.5 because the gateway budget
+could not cover Opus 5.5. Details in `docs/validation.md` §5.

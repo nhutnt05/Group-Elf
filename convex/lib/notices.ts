@@ -52,6 +52,17 @@ export const demoForgetOff = (locale: Locale = "en") =>
 export const voiceFallback = (locale: Locale = "en") =>
   locale === "vi" ? "🙉 Mình nghe không rõ, bạn gõ chữ giúp nhé?" : "🙉 Couldn't hear that one, can you type it?";
 
+// docs/03 §1.4: the model call failed. If a tool already saved something,
+// say so (asking to retry would make a duplicate).
+export const agentErrorNotice = (locale: Locale = "en", saved = false) =>
+  saved
+    ? locale === "vi"
+      ? "✅ Đã lưu lên bảng, nhưng mình chưa trả lời được. Xem bảng nhé."
+      : "✅ Saved to the board, but I couldn't finish my reply. Check the board."
+    : locale === "vi"
+      ? "🙈 Mình đang trục trặc, thử lại sau một phút nhé."
+      : "🙈 Couldn't do that just now, try again in a minute.";
+
 // Private chats have no group, so no locale: English.
 export const DM_INTRO =
   "👋 I'm GroupElf. I work in group chats: add me to your family group. Your Secret Santa result arrives here, privately.";

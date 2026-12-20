@@ -1,6 +1,6 @@
 // Database side of the agent (default runtime). process.ts (Node) calls these.
 import { v } from "convex/values";
-import { internalMutation } from "../_generated/server";
+import { env, internalMutation, internalQuery } from "../_generated/server";
 import { groupMembers } from "../activity";
 import { enqueue } from "../outbox";
 
@@ -21,6 +21,9 @@ export const contextValidator = v.object({
   speaker: v.string(),
   members: v.array(v.object({ id: v.string(), displayName: v.string(), aliases: v.array(v.string()) })),
   recent: v.array(v.object({ speaker: v.string(), text: v.string() })),
+  // AGENT_MODEL read here (default runtime) and handed to the Node action:
+  // on dev, Node actions kept a stale value after `npx convex env set`.
+  model: v.string(),
 });
 
 /**
@@ -67,8 +70,16 @@ export const begin = internalMutation({
       speaker: names.get(msg.memberId) ?? "Someone",
       members: members.map((m) => ({ id: m._id as string, displayName: m.displayName, aliases: m.aliases })),
       recent,
+      model: env.AGENT_MODEL ?? "",
     };
   },
+});
+
+/** AGENT_MODEL as the default runtime sees it (Node actions may hold a stale value). */
+export const agentModel = internalQuery({
+  args: {},
+  returns: v.union(v.string(), v.null()),
+  handler: async () => env.AGENT_MODEL ?? null,
 });
 
 /** Stores a voice note's audio and/or transcript on its message (P3.1). */

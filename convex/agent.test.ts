@@ -141,6 +141,8 @@ describe("addExpense / getBalances / undoLastExpense", () => {
     const res = await t.mutation(internal.expenses.add, { groupId: f.groupId, speakerId: f.linh, amountText: "1tr2", description: "gà tây" });
     expect(res).toMatchObject({ ok: true });
     expect(res.message).toContain("1.200.000");
+    expect(res.message).toContain("split 3 ways (everyone in the chat: Linh, Minh, Mom)");
+    expect(res.message).not.toContain("not in the chat");
     expect((await rows(t, "expenses"))[0]).toMatchObject({ amountMinor: 1_200_000, paidByMemberId: f.linh, deleted: false });
 
     const bal = await t.query(internal.expenses.balancesForAgent, { groupId: f.groupId });
@@ -148,6 +150,21 @@ describe("addExpense / getBalances / undoLastExpense", () => {
     expect(bal.message).toContain("Minh → Linh");
     expect(bal.message).toContain("Mom → Linh");
     expect(bal.message).toContain("400.000");
+  });
+
+  test("someone on the board but not in the chat is named, not split with", async () => {
+    const t = newT();
+    const f = await family(t);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("members", { groupId: f.groupId, senderHash: "offline:grandma", displayName: "Grandma", aliases: [], isBot: false, joinedAt: Date.now() });
+    });
+    const res = await t.mutation(internal.expenses.add, { groupId: f.groupId, speakerId: f.linh, amountText: "300k", description: "hoa" });
+    expect(res.message).toContain("split 3 ways (everyone in the chat: Linh, Minh, Mom)");
+    expect(res.message).toContain("Grandma is on the board but not in the chat, so not included");
+    expect((await rows(t, "expenses"))[0].splitAmong).toHaveLength(3);
+    const two = await t.mutation(internal.expenses.add, { groupId: f.groupId, speakerId: f.linh, amountText: "100k", description: "taxi", splitAmong: ["Minh", "me"] });
+    expect(two.message).toContain("split 2 ways (Minh, Linh)");
+    expect(two.message).not.toContain("Grandma");
   });
 
   test("paidBy and splitAmong by name; bad amounts and unknown names are questions", async () => {

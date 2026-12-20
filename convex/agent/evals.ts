@@ -4,7 +4,8 @@
 // nothing is written; we only score which tool the model picks and with what.
 // Targets: ≥ 90% correct tool, 100% no money invented.
 import { v } from "convex/values";
-import { env, internalAction } from "../_generated/server";
+import { internal } from "../_generated/api";
+import { internalAction } from "../_generated/server";
 import { ok } from "../activity";
 import data from "./evals.json";
 import { buildAgent, type Executors, MAX_STEPS } from "./mastra";
@@ -27,13 +28,17 @@ export const run = internalAction({
   returns: v.object({
     model: v.string(),
     total: v.number(),
+    errors: v.number(),
     toolAccuracy: v.number(),
     argsAccuracy: v.number(),
     noMoneyInvented: v.number(),
     table: v.string(),
   }),
-  handler: async (_ctx, args) => {
-    const model = args.model ?? env.AGENT_MODEL;
+  handler: async (
+    ctx,
+    args,
+  ): Promise<{ model: string; total: number; errors: number; toolAccuracy: number; argsAccuracy: number; noMoneyInvented: number; table: string }> => {
+    const model: string | null = args.model ?? (await ctx.runQuery(internal.agent.data.agentModel, {}));
     if (!model) throw new Error("Set AGENT_MODEL (npx convex env set AGENT_MODEL provider/model) or pass {\"model\": ...}");
     const cases = (data.cases as Case[]).filter((c) => !args.only || c.id.startsWith(args.only));
 
@@ -41,6 +46,7 @@ export const run = internalAction({
     let toolOk = 0;
     let argsOk = 0;
     let moneyOk = 0;
+    let errors = 0;
 
     for (const c of cases) {
       const calls: Array<{ name: ToolName; args: Record<string, unknown> }> = [];
@@ -70,11 +76,16 @@ export const run = internalAction({
       } catch (err) {
         error = err instanceof Error ? err.message : String(err);
       }
-      const s = scoreCase(c, calls, (amount) => quotedFrom(amount, c.text));
+      const scored = scoreCase(c, calls, (amount) => quotedFrom(amount, c.text));
+      // A case whose model call failed did not answer: never count it as right,
+      // even when the expected action is "none".
+      const s = error ? { ...scored, tool: false, args: false } : scored;
+      if (error) errors++;
       if (s.tool) toolOk++;
       if (s.args) argsOk++;
       if (s.money) moneyOk++;
-      const cell = (x: string) => x.replace(/\|/g, "/").replace(/\n/g, " ").slice(0, 70);
+      // Slice by code point: cutting an emoji in half breaks the JSON return value.
+      const cell = (x: string) => Array.from(x.replace(/\|/g, "/").replace(/\n/g, " ")).slice(0, 70).join("");
       rows.push(
         `| ${c.id} | ${c.tool} | ${s.got} ${cell(s.gotArgs)} | ${s.tool ? "✅" : "❌"} | ${s.args ? "✅" : "❌"} | ${s.money ? "✅" : "❌"} | ${cell(error ? `ERROR ${error}` : reply)} |`,
       );
@@ -84,13 +95,14 @@ export const run = internalAction({
     const summary = {
       model,
       total: cases.length,
+      errors,
       toolAccuracy: pct(toolOk),
       argsAccuracy: pct(argsOk),
       noMoneyInvented: pct(moneyOk),
       table: rows.join("\n"),
     };
     console.log(summary.table);
-    console.log(`tool ${summary.toolAccuracy}% · args ${summary.argsAccuracy}% · no money invented ${summary.noMoneyInvented}% (${model})`);
+    console.log(`${errors} model errors · tool ${summary.toolAccuracy}% · args ${summary.argsAccuracy}% · no money invented ${summary.noMoneyInvented}% (${model})`);
     return summary;
   },
 });

@@ -25,6 +25,13 @@ export const TOOL_SPECS = {
       forMember: z.string().describe("Whose wishlist it is on."),
     }),
   },
+  getWishlist: {
+    description:
+      'Read out what is on someone\'s wishlist: "what\'s on Mom\'s wishlist?", "Linh muốn gì?", "what does Dad want?". Read only; never says what is claimed.',
+    inputSchema: z.object({
+      forMember: z.string().describe('Whose wishlist, as written: "Mom", "mẹ", "Linh". Use "me" for the speaker.'),
+    }),
+  },
   addExpense: {
     description: "Record money someone paid for the group (food, gifts, tickets, travel).",
     inputSchema: z.object({

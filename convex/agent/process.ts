@@ -4,14 +4,14 @@
 // Scheduled by messages.ingest for every stored group message.
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { env, internalAction } from "../_generated/server";
+import { internalAction } from "../_generated/server";
 import { fail, ok, type ToolResult } from "../activity";
 import { transcribeStoredAudio, transcribeVoiceNote } from "../integrations/assemblyai";
 import { scrapeListingWithBrowser, scrapeProductWithBrowser } from "../integrations/anchor";
 import { scrapeListing, scrapeProduct, searchShops } from "../integrations/firecrawl";
 import { findIdeas, findIdeasInShops, type Idea, SHOP_SEARCH, searchQueries, SKIP_DOMAINS } from "../lib/gifts";
 import { captureError } from "../integrations/sentry";
-import { voiceFallback } from "../lib/notices";
+import { agentErrorNotice, voiceFallback } from "../lib/notices";
 import { describeProduct, isHttpUrl, type ScrapeResult, toCheckRecord } from "../lib/product";
 import { shouldRespond } from "../lib/respond";
 import { truncateReply } from "../lib/text";
@@ -132,7 +132,7 @@ export const run = internalAction({
         ? "could not be read"
         : undefined;
 
-    const model = env.AGENT_MODEL ?? "";
+    const model = c.model;
     const calls: Call[] = [];
     const base = { groupId: c.groupId, speakerId: c.speakerId, sourceMessageId: c.messageId };
 
@@ -187,6 +187,9 @@ export const run = internalAction({
               splitAmong: Array.isArray(a.splitAmong) ? a.splitAmong.filter((x): x is string => typeof x === "string") : undefined,
             })
           : fail("That amount isn't in the message. Ask how much."),
+      ),
+      getWishlist: record("getWishlist", async (a) =>
+        await ctx.runQuery(internal.wishlist.forAgent, { groupId: c.groupId, speakerId: c.speakerId, forMember: str(a.forMember) ?? "" }),
       ),
       getBalances: record("getBalances", async () => await ctx.runQuery(internal.expenses.balancesForAgent, { groupId: c.groupId })),
       undoLastExpense: record("undoLastExpense", async () => await ctx.runMutation(internal.expenses.undoLast, base)),
@@ -275,7 +278,9 @@ export const run = internalAction({
         latencyMs: Date.now() - started,
         error,
       });
-      await ctx.runMutation(internal.agent.data.finish, { messageId, status: "failed" });
+      // One short note instead of silence, unless code already answered.
+      const reply = santaDrawn || codeReplied ? undefined : agentErrorNotice(c.group.locale, calls.some((x) => x.ok));
+      await ctx.runMutation(internal.agent.data.finish, { messageId, status: "failed", reply });
     }
     return null;
   },
