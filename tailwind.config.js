@@ -20,15 +20,16 @@ export default {
     extend: {
       colors: {
         // docs/04 §3 tokens: a light, quiet base; festive colour only where it means something
-        canvas: "#F6F7F9", // page background (cool snow white)
+        canvas: "#FFF8EE", // page background (snowdrift)
         surface: "#FFFFFF", // cards, chat, panels
-        line: "#E6E8EC", // borders and dividers
-        ink: "#111318", // text and the primary pill
-        sub: "#6B7280", // secondary text, second tone of headlines
+        line: "#EADCC6", // soft borders and dividers
+        ink: "#17130F", // text, bold outlines, hard shadows
+        sub: "#6B6257", // secondary text
+        spruce: "#0E3B2E", // hero and privacy cards
         imsg: "#0A84FF", // iMessage bubble blue
         holly: "#E11D48", // the gift-tag string, claims
         pine: "#15803D", // bought, owed, in stock
-        gold: "#F59E0B", // price-drop chip only
+        gold: "#FFC83D", // highlight word, primary button, price-drop chip
         // legacy dark tokens (Wrapped card overlay)
         night: { DEFAULT: "#0F172A", 800: "#1E293B", 700: "#334155" },
         cream: { DEFAULT: "#FBF5E9", 200: "#F3E8D2" },

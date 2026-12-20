@@ -19,6 +19,7 @@ Known facts about mentioned members (from Supermemory, ≤ 5)
 Product page of the first link (if any): "{title}", price {formatted by code}, in stock|out of stock   (or "could not be read")
 Message: "{text or transcript}"
 ```
+Recent messages are context only (who "she" or "it" is): they were already handled, and the prompt tells the model never to re-check or re-ask about them (a live run once asked to "resend" a budget that had been saved).
 
 ### 1.3 Tools (Zod schemas — the model passes **strings**, code parses numbers)
 | Tool | Args | Effect |

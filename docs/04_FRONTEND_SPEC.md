@@ -21,7 +21,7 @@ Stack: Vite + React + TypeScript + Tailwind + `convex/react`. Mobile-first (peop
 - **Activity:** real-time feed; new items slide in with a subtle highlight (this is the demo "wow": phone sends → board animates).
 
 ## 3. Design
-- Festive but clean: dark navy `#0F172A` background option + warm cream cards, accent red `#E11D48`, green `#16A34A`, gold `#F59E0B`. Font: Inter / system. Rounded-2xl cards, soft shadows.
+- Light and festive (Dec 2026 redesign): warm canvas `#FFF8EE`, white surfaces, ink `#17130F` text and 2–3px ink outlines with hard offset shadows on hero cards and buttons; spruce `#0E3B2E` hero/privacy cards, gold `#FFC83D` accent, holly `#E11D48`, pine `#15803D`, iMessage blue `#0A84FF` in the try-it chat. Fonts: Bricolage Grotesque (display) + Inter (body), via Google Fonts in `index.html`. Light theme is forced (`forcedTheme="light"`); the Wrapped card keeps its own dark overlay.
 - Snow particle layer is **off by default**, toggle in header (respect `prefers-reduced-motion`).
 - Empty states with one-line instructions ("Say *@elf Mom wants…* in your chat").
 - Numbers formatted with `Intl.NumberFormat` per group currency/locale. Never float math in UI except display.
@@ -45,7 +45,7 @@ Stack: Vite + React + TypeScript + Tailwind + `convex/react`. Mobile-first (peop
 
 ## 8. Implementation notes (Day 4 / P4.3)
 - Landing (`src/pages/Landing.tsx`): one-line pitch with a measured number ("settle-up checked on 10,000 random families", `scripts/settle-proof.ts`; the unit test runs 1,000), primary **"▶ Watch the 27 s demo"** button and a "Try it now" link.
-- `WatchDemo` (`src/components/WatchDemo.tsx`): Radix dialog with a muted autoplay `<video>` + captions track. Files go in `public/demo/` on Day 5 (`groupelf-27s.mp4`, `.vtt`, `.jpg`); until then the dialog says the video lands soon. A header "Watch demo" button is on the landing page, every board and the Santa page.
+- `WatchDemo` (`src/components/WatchDemo.tsx`): Radix dialog with a muted autoplay `<video>` + captions track. Files live in `public/demo/`: `groupelf-demo.mp4` (H.264), `groupelf-demo.webm` (VP9 fallback), `groupelf-demo.vtt` captions, `groupelf-demo.jpg` poster. If both sources fail the dialog says the video lands soon. The landing page also shows the same video inline (`DemoVideo`). The video is a screen recording of the real app (dev backend, waits sped up, synthesized voice for the voice note). A header "Watch demo" button is on the landing page, every board and the Santa page.
 - "Try it now" (`src/try/TryChat.tsx`): pick one of 3 demo people, type or **hold the mic** (pointer or Space/Enter held; `useRecorder`, MediaRecorder webm/opus or mp4, 30 s max, < 0.6 s dropped). Starter lines fill the input. A visible note says the demo is public and erased hourly. The live board sits beside it (`BoardPage embedded`: no page chrome, "I am…" kept out of the URL); stacked on mobile.
 - Family Wrapped card shows under the board header when one exists.
 

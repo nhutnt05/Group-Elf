@@ -106,7 +106,7 @@ export function TryChat() {
   const recording = recorder.state === "recording" || recorder.state === "starting";
 
   return (
-    <section aria-label="Try GroupElf in a demo family chat" className="flex h-[620px] flex-col overflow-hidden rounded-3xl border border-line bg-surface">
+    <section aria-label="Try GroupElf in a demo family chat" className="flex h-[620px] flex-col overflow-hidden rounded-3xl border-2 border-ink bg-surface">
       <header className="border-b border-line px-4 py-3">
         <p className="font-display text-base font-bold">{feed?.groupName ?? "Carter Family 🎄"}</p>
         <div className="mt-2 flex items-center gap-2 text-sm">
