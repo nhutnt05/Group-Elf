@@ -32,6 +32,7 @@ import type * as integrations_grpcPeers from "../integrations/grpcPeers.js";
 import type * as integrations_photon from "../integrations/photon.js";
 import type * as integrations_photonWebhook from "../integrations/photonWebhook.js";
 import type * as integrations_sentry from "../integrations/sentry.js";
+import type * as integrations_treg from "../integrations/treg.js";
 import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_members from "../lib/members.js";
 import type * as lib_money from "../lib/money.js";
@@ -45,6 +46,7 @@ import type * as lib_santa from "../lib/santa.js";
 import type * as lib_settle from "../lib/settle.js";
 import type * as lib_spectrumSignature from "../lib/spectrumSignature.js";
 import type * as lib_text from "../lib/text.js";
+import type * as lib_treg from "../lib/treg.js";
 import type * as lib_voice from "../lib/voice.js";
 import type * as lib_when from "../lib/when.js";
 import type * as members from "../members.js";
@@ -53,9 +55,13 @@ import type * as outbox from "../outbox.js";
 import type * as outboxSend from "../outboxSend.js";
 import type * as priceWatch from "../priceWatch.js";
 import type * as priceWatchRun from "../priceWatchRun.js";
+import type * as rateLimits from "../rateLimits.js";
 import type * as santa from "../santa.js";
 import type * as spikes_photonSend from "../spikes/photonSend.js";
+import type * as webChat from "../webChat.js";
 import type * as wishlist from "../wishlist.js";
+import type * as wrapped from "../wrapped.js";
+import type * as wrappedRun from "../wrappedRun.js";
 
 import type {
   ApiFromModules,
@@ -88,6 +94,7 @@ declare const fullApi: ApiFromModules<{
   "integrations/photon": typeof integrations_photon;
   "integrations/photonWebhook": typeof integrations_photonWebhook;
   "integrations/sentry": typeof integrations_sentry;
+  "integrations/treg": typeof integrations_treg;
   "lib/crypto": typeof lib_crypto;
   "lib/members": typeof lib_members;
   "lib/money": typeof lib_money;
@@ -101,6 +108,7 @@ declare const fullApi: ApiFromModules<{
   "lib/settle": typeof lib_settle;
   "lib/spectrumSignature": typeof lib_spectrumSignature;
   "lib/text": typeof lib_text;
+  "lib/treg": typeof lib_treg;
   "lib/voice": typeof lib_voice;
   "lib/when": typeof lib_when;
   members: typeof members;
@@ -109,9 +117,13 @@ declare const fullApi: ApiFromModules<{
   outboxSend: typeof outboxSend;
   priceWatch: typeof priceWatch;
   priceWatchRun: typeof priceWatchRun;
+  rateLimits: typeof rateLimits;
   santa: typeof santa;
   "spikes/photonSend": typeof spikes_photonSend;
+  webChat: typeof webChat;
   wishlist: typeof wishlist;
+  wrapped: typeof wrapped;
+  wrappedRun: typeof wrappedRun;
 }>;
 
 /**
@@ -140,4 +152,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+};

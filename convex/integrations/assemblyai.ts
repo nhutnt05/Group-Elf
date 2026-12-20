@@ -24,6 +24,24 @@ export async function transcribeUrl(audioUrl: string, timeoutMs: number): Promis
   return readTranscript(transcript);
 }
 
+/** Web chat voice note: the browser already uploaded it to Convex storage. */
+export async function transcribeStoredAudio(
+  ctx: ActionCtx,
+  messageId: Id<"messages">,
+  storageId: Id<"_storage">,
+): Promise<VoiceResult> {
+  const deadline = Date.now() + VOICE_TIMEOUT_MS;
+  try {
+    const url = await ctx.storage.getUrl(storageId);
+    if (!url) return { ok: false, reason: "no storage URL" };
+    const result = await transcribeUrl(url, remaining(deadline, Date.now()));
+    if (result.ok) await ctx.runMutation(internal.agent.data.saveVoice, { messageId, transcript: result.text });
+    return result;
+  } catch (err) {
+    return { ok: false, reason: (err instanceof Error ? err.message : String(err)).slice(0, 300) };
+  }
+}
+
 /**
  * Photon voice note → Convex file storage → AssemblyAI (EN/VI detection) →
  * transcript saved on the message. All within VOICE_TIMEOUT_MS.

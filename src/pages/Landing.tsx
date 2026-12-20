@@ -1,4 +1,7 @@
 import { useEffect } from "react";
+import { WatchDemo } from "@/components/WatchDemo";
+import { BoardPage } from "@/pages/BoardPage";
+import { TryChat } from "@/try/TryChat";
 
 const STEPS = [
   "Add the GroupElf line to your family's iMessage group.",
@@ -20,6 +23,8 @@ const PARTNERS = [
   { name: "AssemblyAI", use: "voice notes to text" },
   { name: "Firecrawl", use: "prices from product links" },
   { name: "Anchor Browser", use: "prices from stubborn shops" },
+  { name: "Treg", use: "the Family Wrapped picture" },
+  { name: "Sentry", use: "error alerts, ids only" },
 ];
 
 export function Landing() {
@@ -30,9 +35,12 @@ export function Landing() {
     <div className="min-h-screen bg-night text-cream">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
         <span className="font-bold">GroupElf</span>
-        <a href="/g/demo" className="rounded-full bg-holly px-4 py-2 text-sm font-semibold text-cream hover:bg-holly/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
-          Open the demo board
-        </a>
+        <div className="flex items-center gap-3">
+          <a href="/g/demo" className="hidden text-sm text-frost hover:text-cream sm:inline">
+            Demo board
+          </a>
+          <WatchDemo />
+        </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-5 pb-20">
@@ -41,8 +49,14 @@ export function Landing() {
             <h1 className="text-[2.5rem] font-extrabold leading-[1.05] tracking-tight sm:text-6xl">Your group chat, organized ✨</h1>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-frost">
               GroupElf lives in your family's iMessage group. Say it once in the chat, and the wishlists, shared costs and
-              plans land on one live board everyone can open.
+              plans land on one live board. Its settle-up was checked on 1,000 random families and never lost a single đồng.
             </p>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <WatchDemo variant="hero" />
+              <a href="#try" className="text-base font-semibold text-cream underline decoration-holly decoration-2 underline-offset-8 hover:decoration-cream">
+                Try it now, no iPhone needed
+              </a>
+            </div>
           </div>
 
           {/* The whole product in one picture: a chat line becomes a gift tag. */}
@@ -62,6 +76,27 @@ export function Landing() {
               </div>
             </div>
           </figure>
+        </section>
+
+        <section id="try" aria-labelledby="h-try" className="mt-24 scroll-mt-6">
+          <h2 id="h-try" className="text-2xl font-bold">
+            Try it now
+          </h2>
+          <p className="mt-2 max-w-2xl text-frost">
+            A pretend family chat running the real GroupElf. Pick who you are, say something to @elf or hold the mic, and
+            watch the live board change. Everything resets every hour.
+          </p>
+          <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+            <TryChat />
+            <div className="h-[600px] overflow-y-auto rounded-3xl bg-night ring-1 ring-night-700 [color-scheme:dark]">
+              <BoardPage shareToken="demo" embedded />
+            </div>
+          </div>
+          <p className="mt-3 text-sm text-frost">
+            <a href="/g/demo" className="underline underline-offset-4 hover:text-cream">
+              Open the full demo board
+            </a>
+          </p>
         </section>
 
         <section aria-labelledby="h-add" className="mt-24">

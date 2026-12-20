@@ -31,6 +31,8 @@ export const FORGOT_NOTICE =
 export const DM_INTRO =
   "👋 Mình là GroupElf. Mình làm việc trong group chat: thêm mình vào group gia đình nhé. Secret Santa sẽ được báo riêng ở đây. (I work in group chats — add me to your family group.)";
 // docs/03 §3: a voice note we couldn't transcribe within 30 s.
+export const DEMO_FORGET_OFF =
+  "🧪 Trong bản demo, “quên tôi” bị tắt để không xoá nhân vật mẫu. Trong group thật, lệnh này xoá dữ liệu của bạn. (Off in the demo; in a real chat it erases your data.)";
 export const VOICE_FALLBACK = "🙉 Mình nghe không rõ, bạn gõ chữ giúp nhé? (Couldn't hear that one, can you type it?)";
 export const DM_GROUP_ONLY = "Lệnh này dùng trong group nhé: “@elf dừng” / “@elf bật”. (Use this in the group.)";
 

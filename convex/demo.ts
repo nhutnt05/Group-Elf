@@ -173,6 +173,8 @@ async function deleteGroupData(ctx: MutationCtx, groupId: Id<"groups">) {
     await ctx.storage.delete(w.storageId);
     await ctx.db.delete("wrappedCards", w._id);
   }
+  // The web chat's history lives in the outbox; a scheduled send for a deleted row is a no-op (claim → null).
+  for (const o of await ctx.db.query("outbox").withIndex("by_group_time", (q) => q.eq("groupId", groupId)).collect()) await ctx.db.delete("outbox", o._id);
   for (const m of await ctx.db.query("members").withIndex("by_group", (q) => q.eq("groupId", groupId)).collect()) await ctx.db.delete("members", m._id);
   await ctx.db.delete("groups", groupId);
 }

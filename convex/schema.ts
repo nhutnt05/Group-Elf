@@ -202,7 +202,9 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_status_sendAfter", ["status", "sendAfter"])
-    .index("by_dedupe", ["dedupeKey"]),
+    .index("by_dedupe", ["dedupeKey"])
+    // The "Try it now" web chat reads the demo group's sent messages from here.
+    .index("by_group_time", ["groupId", "createdAt"]),
 
   // Treg "Family Wrapped" image
   wrappedCards: defineTable({

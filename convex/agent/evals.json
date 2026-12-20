@@ -41,6 +41,8 @@
     { "id": "vi14", "lang": "vi", "currency": "VND", "text": "Ba thích quyển sách nấu ăn, dưới 300 nghìn", "tool": "addWishlistItem", "args": { "forMember": "ba", "title": "sách nấu ăn", "budgetText": "300 nghìn" } },
     { "id": "vi15", "lang": "vi", "currency": "VND", "text": "chúc cả nhà ngủ ngon nha", "tool": "none" },
     { "id": "en16", "lang": "en", "currency": "USD", "text": "@elf let's do secret santa, budget $30, Mom and Dad shouldn't get each other", "tool": "startSecretSanta", "args": { "budgetText": "$30" } },
-    { "id": "vi16", "lang": "vi", "currency": "VND", "text": "@elf bốc thăm secret santa đi, mỗi người tầm 500k", "tool": "startSecretSanta", "args": { "budgetText": "500k" } }
+    { "id": "en17", "lang": "en", "currency": "USD", "text": "@elf wrap it up!", "tool": "wrapItUp", "args": {} },
+    { "id": "vi16", "lang": "vi", "currency": "VND", "text": "@elf bốc thăm secret santa đi, mỗi người tầm 500k", "tool": "startSecretSanta", "args": { "budgetText": "500k" } },
+    { "id": "vi17", "lang": "vi", "currency": "VND", "text": "@elf tổng kết mùa lễ năm nay cho cả nhà đi", "tool": "wrapItUp", "args": {} }
   ]
 }

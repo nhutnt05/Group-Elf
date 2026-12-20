@@ -4,6 +4,7 @@ import { useBoard } from "./context";
 import { MemberPicker } from "./MemberPicker";
 import { SnowToggle } from "./Snow";
 import { SyncedDot } from "./SyncedDot";
+import { WatchDemo } from "@/components/WatchDemo";
 
 const AVATAR_TINTS = ["bg-holly", "bg-pine", "bg-gold text-night", "bg-cream text-night", "bg-night-700"];
 
@@ -12,25 +13,34 @@ export function BoardHeader({
   paused,
   snow,
   onPick,
+  embedded = false,
 }: {
   name: string;
   paused: boolean;
   snow: { on: boolean; toggle: () => void; reduced: boolean };
   onPick: (id: Id<"members"> | null) => void;
+  embedded?: boolean;
 }) {
   const { members } = useBoard();
+  // On the landing page the page already has its own h1.
+  const Title = embedded ? "h3" : "h1";
   return (
     <header className="px-4 pb-4 pt-5 sm:px-6">
       <div className="flex items-center justify-between gap-3">
-        <a href="/" className="text-sm font-semibold text-frost hover:text-cream">
-          GroupElf
-        </a>
+        {embedded ? (
+          <span className="text-sm font-semibold text-frost">Live board</span>
+        ) : (
+          <a href="/" className="text-sm font-semibold text-frost hover:text-cream">
+            GroupElf
+          </a>
+        )}
         <div className="flex items-center gap-2">
           <SyncedDot />
-          <SnowToggle {...snow} />
+          {!embedded && <SnowToggle {...snow} />}
+          {!embedded && <WatchDemo />}
         </div>
       </div>
-      <h1 className="mt-4 text-[2rem] font-extrabold leading-[1.1] tracking-tight text-cream sm:text-5xl">{name}</h1>
+      <Title className={`mt-4 font-extrabold leading-[1.1] tracking-tight text-cream ${embedded ? "text-2xl" : "text-[2rem] sm:text-5xl"}`}>{name}</Title>
       {paused && (
         <p className="mt-2 text-sm text-gold">GroupElf is paused in this chat. Say “@elf start” to wake it.</p>
       )}

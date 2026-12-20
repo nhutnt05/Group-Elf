@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { api } from "../../convex/_generated/api";
 import { SnowLayer } from "@/board/Snow";
 import { useSnow } from "@/board/useSnow";
+import { WatchDemo } from "@/components/WatchDemo";
 
 /** One person's Secret Santa reveal (docs/04 §1). Only the token holder can open it. */
 export function SantaPage({ revealToken }: { revealToken: string }) {
@@ -15,6 +16,9 @@ export function SantaPage({ revealToken }: { revealToken: string }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-night px-6 text-center text-cream">
       {snow.on && r && <SnowLayer />}
+      <div className="absolute right-4 top-4">
+        <WatchDemo />
+      </div>
       {r === undefined ? (
         <p className="text-frost" aria-busy="true">
           Opening your envelope…

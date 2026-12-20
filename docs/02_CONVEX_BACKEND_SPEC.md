@@ -157,7 +157,7 @@ outbox: defineTable({
   lastError: v.optional(v.string()),
   sentAt: v.optional(v.number()),
   createdAt: v.number(),
-}).index("by_status_sendAfter", ["status", "sendAfter"]).index("by_dedupe", ["dedupeKey"]),
+}).index("by_status_sendAfter", ["status", "sendAfter"]).index("by_dedupe", ["dedupeKey"]).index("by_group_time", ["groupId", "createdAt"]), // by_group_time: web chat feed + demo reset (P4.3)
 
 wrappedCards: defineTable({                // Treg "Family Wrapped" image
   groupId: v.id("groups"),
@@ -259,6 +259,20 @@ Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the 
 - `demo.seed` — creates "Nguyen Family 🎄" group with 5 members, 4 wishlist items, 3 expenses, 1 event. Implemented (P4.1): `shareToken: "demo"` (so the board is `/g/demo`), `channel: "web"`, idempotent; one wish has a simulated price history; demo members use `senderHash: "demo:<n>"` (grandma `offline:`). The price cron never scrapes demo groups.
 - `demo.reset` — deletes only `isDemo` group data. Implemented (P4.2): deletes every `isDemo` group and all its rows (items, watches, snapshots, Santa rounds + assignments, messages + agent runs + audio, expenses, events, activity, memories, calls, wrapped cards + storage, members), throws if handed a non-demo group, then reseeds. Outbox rows stay (no group index; they fail harmlessly). A cron runs it every hour so the public demo board heals itself.
 - `demo.forcePriceCheck({itemId, fakePriceMinor?})` — runs the watcher; with `fakePriceMinor` simulates a drop (UI must label "simulated" when used). Implemented (P3.2): the fake price is refused outside `isDemo` groups and must be a positive integer; it writes a snapshot with `source: "simulated"` and the alert ends with "(simulated price drop)". Returns `{status: "no_watch"}` for an item without a link. A drop alert needs an earlier real (or simulated) price to compare with.
+
+### 7b. "Try it now" web chat (implemented Day 4 / P4.3, `convex/webChat.ts`)
+- The demo group has `channel: "web"`. Public, but only for the demo group (`shareToken: "demo"`) and only as its pretend members (`senderHash: "demo:<n>"`; ids checked with `normalizeId`).
+- `webChat.send({clientId, clientMessageId, memberId, text?, audioStorageId?})` → the same `ingestGroupMessage` helper the Photon `messages.ingest` uses (idempotent on `"web:" + clientMessageId`, commands first, then `agent.process`). Text ≤ 500 chars; audio must be `audio/*` ≤ 2 MB, otherwise the file is deleted. `@elf forget me` is refused in demo groups (it would erase a shared pretend person).
+- `webChat.generateUploadUrl({clientId})` for browser voice notes → storage → `agent.process` transcribes `messages.audioStorageId` with AssemblyAI (same 30 s budget).
+- `webChat.feed()` → group name, 3 pickable people, last 40 entries (members' messages + GroupElf's **sent** outbox rows), display names only.
+- Outbox: `claim` reports `web: true` for a web-channel group; `outboxSend` then marks the row sent without calling Photon. New index `outbox.by_group_time`.
+- Rate limits (`@convex-dev/rate-limiter`, `convex/rateLimits.ts`): `webMessage` 20 / 10 min per browser (`clientId` = random id in localStorage), `webUpload` 10 / 10 min, `webAll` 300 / 10 min overall, `wrappedCard` 3 / day per group, `wrappedDemo` 20 / hour.
+- `demo.reset` (hourly cron) now also deletes the group's outbox rows, so the chat history resets too.
+
+### 7c. Family Wrapped (implemented Day 4 / P4.3, `convex/wrapped.ts`, `convex/wrappedRun.ts`)
+- `wrapped.request` (tool `wrapItUp`): needs `TREG_TOKEN`, checks the cap, schedules `wrappedRun.generate`.
+- `wrappedRun.generate` (Node): Treg image → storage → `wrapped.save`, which counts the stats in code (gifts claimed/bought, settle-up transfer count, events), stores `wrappedCards`, logs activity and posts the board link. Failure → one short "couldn't make the card" reply.
+- Public `board.wrapped({shareToken})` → latest card `{imageUrl, createdAt, stats}`.
 
 ### 7a. Secret Santa (implemented Day 4 / P4.2)
 - `santa.createRound` (internal, agent tool `startSecretSanta`): players = in-chat members (or the named ones; offline names refused), 3–50 players, `drawDerangement` with `crypto.getRandomValues`, exclusions as name pairs. An active round blocks a new draw unless `redraw: true` (old round → cancelled, its links die). Stores the round + one assignment per giver with a 24-char `revealToken`. Code enqueues the group announcement (dedupe `santa:<roundId>`), which never names anyone; the activity line has no names either.

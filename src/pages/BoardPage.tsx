@@ -13,6 +13,7 @@ import { SettleUpList } from "@/board/SettleUpList";
 import { SnowLayer } from "@/board/Snow";
 import { useSnow } from "@/board/useSnow";
 import { WishlistColumn } from "@/board/WishlistColumn";
+import { WrappedCard } from "@/board/WrappedCard";
 import { formatAmount, store } from "@/lib/format";
 import { getParam, setParam } from "@/lib/router";
 
@@ -38,10 +39,15 @@ function useEventsFrom() {
   return from;
 }
 
-export function BoardPage({ shareToken }: { shareToken: string }) {
+/**
+ * The board. `embedded` = shown inside the landing page next to the "Try it
+ * now" chat: no page chrome, and the "I am…" choice stays out of the URL.
+ */
+export function BoardPage({ shareToken, embedded = false }: { shareToken: string; embedded?: boolean }) {
   const group = useQuery(api.board.getGroup, { shareToken });
+  const wrapped = useQuery(api.board.wrapped, { shareToken });
   const snow = useSnow();
-  const [picked, setPicked] = useState<string | null>(() => getParam("me") ?? store.get(meKey(shareToken)));
+  const [picked, setPicked] = useState<string | null>(() => (embedded ? null : getParam("me")) ?? store.get(meKey(shareToken)));
   const [tab, setTab] = useState<Tab>("wishes");
 
   // Only a member of this group counts as "me"; a stale or foreign id is ignored.
@@ -49,14 +55,14 @@ export function BoardPage({ shareToken }: { shareToken: string }) {
   const pick = (id: Id<"members"> | null) => {
     setPicked(id);
     store.set(meKey(shareToken), id);
-    setParam("me", id);
+    if (!embedded) setParam("me", id);
   };
   useEffect(() => {
-    if (group && me && getParam("me") !== me) setParam("me", me);
-  }, [group, me]);
+    if (!embedded && group && me && getParam("me") !== me) setParam("me", me);
+  }, [embedded, group, me]);
   useEffect(() => {
-    if (group) document.title = `${group.name} · GroupElf`;
-  }, [group]);
+    if (group && !embedded) document.title = `${group.name} · GroupElf`;
+  }, [embedded, group]);
 
   const wishlists = useSticky(useQuery(api.board.wishlists, { shareToken, viewerMemberId: me ?? undefined }));
   const balances = useQuery(api.board.balances, { shareToken });
@@ -74,8 +80,8 @@ export function BoardPage({ shareToken }: { shareToken: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activity, tab]);
 
-  if (group === undefined) return <BoardSkeleton />;
-  if (group === null) return <BadLink />;
+  if (group === undefined) return embedded ? <Loading /> : <BoardSkeleton />;
+  if (group === null) return embedded ? <p className="p-6 text-frost">The demo board is resetting. It's back in a minute.</p> : <BadLink />;
 
   const ctx: BoardCtx = {
     shareToken,
@@ -88,13 +94,18 @@ export function BoardPage({ shareToken }: { shareToken: string }) {
 
   return (
     <Board.Provider value={ctx}>
-      {snow.on && <SnowLayer />}
-      <div className="min-h-screen bg-night text-cream">
-        {group.isDemo && (
+      {snow.on && !embedded && <SnowLayer />}
+      <div className={embedded ? "bg-night text-cream" : "min-h-screen bg-night text-cream"}>
+        {group.isDemo && !embedded && (
           <p className="bg-gold px-4 py-1.5 text-center text-sm font-medium text-night">Demo board. It resets every hour.</p>
         )}
         <div className="mx-auto max-w-6xl">
-          <BoardHeader name={group.name} paused={group.paused} snow={snow} onPick={pick} />
+          <BoardHeader name={group.name} paused={group.paused} snow={snow} onPick={pick} embedded={embedded} />
+          {wrapped && (
+            <div className="px-4 pb-5 sm:px-6">
+              <WrappedCard card={wrapped} />
+            </div>
+          )}
 
           <nav className="sticky top-0 z-20 border-b border-night-700 bg-night/95 px-2 backdrop-blur sm:px-4">
             <div role="tablist" aria-label="Board sections" className="flex overflow-x-auto [scrollbar-width:none]">
@@ -124,7 +135,7 @@ export function BoardPage({ shareToken }: { shareToken: string }) {
 
           <main className="px-4 pb-16 pt-6 sm:px-6">
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-              {tab === "wishes" && <WishesPanel wishlists={wishlists} fresh={freshItems} />}
+              {tab === "wishes" && <WishesPanel wishlists={wishlists} fresh={freshItems} embedded={embedded} />}
               {tab === "money" && <MoneyPanel balances={balances} fresh={freshExpenses} />}
               {tab === "events" && <EventsPanel events={events} fresh={freshEvents} />}
               {tab === "activity" && <ActivityPanel activity={activity} fresh={freshActivity} />}
@@ -138,7 +149,15 @@ export function BoardPage({ shareToken }: { shareToken: string }) {
 
 type Q<K extends keyof typeof api.board> = (typeof api.board)[K]["_returnType"] | undefined;
 
-function WishesPanel({ wishlists, fresh }: { wishlists: Q<"wishlists">; fresh: Set<string> }) {
+function WishesPanel({ wishlists, fresh, embedded }: { wishlists: Q<"wishlists">; fresh: Set<string>; embedded: boolean }) {
+  // Next to the Try-it-now chat the board is narrow: one column, and the
+  // person whose list just changed moves to the top so the change is seen.
+  const [touched, setTouched] = useState<string[]>([]);
+  useEffect(() => {
+    if (!embedded || !wishlists || fresh.size === 0) return;
+    const hit = wishlists.filter((c) => c.items.some((i) => fresh.has(i.id))).map((c) => c.member.id as string);
+    if (hit.length) setTouched((t) => [...hit, ...t.filter((id) => !hit.includes(id))]);
+  }, [embedded, wishlists, fresh]);
   if (!wishlists) return <Loading />;
   if (wishlists.every((c) => c.items.length === 0))
     return (
@@ -146,9 +165,20 @@ function WishesPanel({ wishlists, fresh }: { wishlists: Q<"wishlists">; fresh: S
         No wishes yet. Say <Say>@elf Mom wants a red scarf</Say> or paste a product link in your chat.
       </EmptyState>
     );
+  const rank = (id: string) => {
+    const i = touched.indexOf(id);
+    return i === -1 ? touched.length : i;
+  };
+  const columns = embedded ? [...wishlists].sort((a, b) => rank(a.member.id) - rank(b.member.id)) : wishlists;
   return (
-    <div className="flex flex-col gap-8 sm:-mx-6 sm:flex-row sm:overflow-x-auto sm:px-6 sm:pb-4 sm:[scroll-snap-type:x_mandatory]">
-      {wishlists.map((c) => (
+    <div
+      className={
+        embedded
+          ? "flex flex-col gap-8"
+          : "flex flex-col gap-8 sm:-mx-6 sm:flex-row sm:overflow-x-auto sm:px-6 sm:pb-4 sm:[scroll-snap-type:x_mandatory]"
+      }
+    >
+      {columns.map((c) => (
         <WishlistColumn key={c.member.id} member={c.member} items={c.items} fresh={fresh} />
       ))}
     </div>

@@ -43,6 +43,12 @@ Stack: Vite + React + TypeScript + Tailwind + `convex/react`. Mobile-first (peop
 - Not built yet: 🧠 Memory tab (needs Supermemory, SHOULD), landing video + "Try it now" chat (P4.3), `/admin` (WorkOS), Composio sync badge, expense undo button (admin only; the chat "@elf undo" works).
 - `tsconfig.app.json` includes `convex/` (tests excluded) because the app imports `convex/_generated/api` and `convex/lib/money.ts`.
 
+## 8. Implementation notes (Day 4 / P4.3)
+- Landing (`src/pages/Landing.tsx`): one-line pitch with a measured number ("settle-up checked on 1,000 random families", the fast-check property test), primary **"▶ Watch the 27 s demo"** button and a "Try it now" link.
+- `WatchDemo` (`src/components/WatchDemo.tsx`): Radix dialog with a muted autoplay `<video>` + captions track. Files go in `public/demo/` on Day 5 (`groupelf-27s.mp4`, `.vtt`, `.jpg`); until then the dialog says the video lands soon. A header "Watch demo" button is on the landing page, every board and the Santa page.
+- "Try it now" (`src/try/TryChat.tsx`): pick one of 3 demo people, type or **hold the mic** (pointer or Space/Enter held; `useRecorder`, MediaRecorder webm/opus or mp4, 30 s max, < 0.6 s dropped). Starter lines fill the input. A visible note says the demo is public and erased hourly. The live board sits beside it (`BoardPage embedded`: no page chrome, "I am…" kept out of the URL); stacked on mobile.
+- Family Wrapped card shows under the board header when one exists.
+
 ## 7. Implementation notes (Day 4 / P4.2)
 - `src/main.tsx` imports `./instrument` (Sentry, only when `VITE_SENTRY_DSN` is set) before anything else and wraps the app in `Sentry.ErrorBoundary` with `CrashNotice` as fallback.
 - Hosting: Vercel. `vercel.json` sets the build to `npx convex deploy --cmd 'npm run build'` (deploys Convex prod and injects `VITE_CONVEX_URL`), output `dist`, and rewrites every path to `index.html` so `/g/...` and `/santa/...` load on refresh.

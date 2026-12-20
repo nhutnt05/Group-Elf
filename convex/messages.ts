@@ -1,13 +1,13 @@
 // Inbound group messages (docs/01 §3, docs/02 §4–4.1). Called by the Photon
 // webhook after the signature check, BEFORE it answers 200, so an
 // acknowledged message is always stored. The sender arrives already hashed.
-import { v } from "convex/values";
+import { type Infer, v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx } from "./_generated/server";
 import { groupBoardLink, setPaused, upsertGroup } from "./groups";
 import { forgetMember, upsertMember } from "./members";
-import { FORGOT_NOTICE, PAUSED_NOTICE, RESUMED_NOTICE, privacyNotice, welcomeNotice } from "./lib/notices";
+import { DEMO_FORGET_OFF, FORGOT_NOTICE, PAUSED_NOTICE, RESUMED_NOTICE, privacyNotice, welcomeNotice } from "./lib/notices";
 import { type Command, parseCommand } from "./lib/text";
 import { enqueue } from "./outbox";
 
@@ -40,6 +40,12 @@ async function runCommand(
       if (await setPaused(ctx, group._id, false)) await replyInGroup(ctx, group, RESUMED_NOTICE, key);
       return;
     case "forget":
+      // The public demo has shared pretend people: erasing one would break
+      // the demo for every visitor until the hourly reset.
+      if (group.isDemo) {
+        await replyInGroup(ctx, group, DEMO_FORGET_OFF, key);
+        return;
+      }
       if (await forgetMember(ctx, member._id)) await replyInGroup(ctx, group, FORGOT_NOTICE, key);
       return;
     case "privacy":
@@ -48,75 +54,93 @@ async function runCommand(
   }
 }
 
-export const ingest = internalMutation({
-  args: {
-    photonSpaceId: v.string(),
-    photonMessageId: v.string(),
-    senderHash: v.string(),
-    kind: messageKindValidator,
-    text: v.optional(v.string()),
-    urls: v.array(v.string()),
-    attachment: v.optional(v.object({ id: v.string(), mimeType: v.string(), line: v.optional(v.string()) })),
-  },
-  returns: v.object({ status: statusValidator }),
-  handler: async (ctx, args) => {
-    // 1. Idempotent on the Photon message id (deliveries are at-least-once).
-    const seen = await ctx.db
-      .query("messages")
-      .withIndex("by_photon_id", (q) => q.eq("photonMessageId", args.photonMessageId))
-      .first();
-    if (seen) return { status: "duplicate" as const };
+export const ingestArgs = {
+  photonSpaceId: v.string(),
+  photonMessageId: v.string(),
+  senderHash: v.string(),
+  kind: messageKindValidator,
+  text: v.optional(v.string()),
+  urls: v.array(v.string()),
+  attachment: v.optional(v.object({ id: v.string(), mimeType: v.string(), line: v.optional(v.string()) })),
+};
 
-    // 2. Group, created on its first message with a welcome + board link.
-    const { group, created } = await upsertGroup(ctx, args.photonSpaceId);
-    if (created) {
-      await replyInGroup(ctx, group, welcomeNotice(groupBoardLink(group)), `welcome:${group._id}`);
-      await ctx.db.patch("groups", group._id, { welcomedAt: Date.now() });
-      await ctx.db.insert("activity", { groupId: group._id, icon: "👋", text: "GroupElf joined the chat", createdAt: Date.now() });
-    }
+const ingestArgsObject = v.object(ingestArgs);
+export type IngestArgs = Infer<typeof ingestArgsObject> & {
+  /** Web chat voice notes arrive already in Convex storage (no Photon attachment). */
+  audioStorageId?: Id<"_storage">;
+};
+export type IngestStatus = Infer<typeof statusValidator>;
 
-    // 3. Safety commands run in code, before any agent (docs/02 §4.1).
-    const command = args.text ? parseCommand(args.text, { requireMention: true }) : null;
+/**
+ * The one path every group message takes, from Photon (`ingest` below) or
+ * from the "Try it now" web chat (`webChat.send`): idempotency, group +
+ * member upsert, safety commands, then a queued message for the agent.
+ */
+export async function ingestGroupMessage(ctx: MutationCtx, args: IngestArgs): Promise<{ status: IngestStatus }> {
+  // 1. Idempotent on the message id (deliveries are at-least-once).
+  const seen = await ctx.db
+    .query("messages")
+    .withIndex("by_photon_id", (q) => q.eq("photonMessageId", args.photonMessageId))
+    .first();
+  if (seen) return { status: "duplicate" };
 
-    // 4. A paused group ingests nothing new: only start, forget me and privacy work.
-    if (group.paused && command !== "start" && command !== "forget" && command !== "privacy") {
-      return { status: "paused" as const };
-    }
+  // 2. Group, created on its first message with a welcome + board link.
+  const { group, created } = await upsertGroup(ctx, args.photonSpaceId);
+  if (created) {
+    await replyInGroup(ctx, group, welcomeNotice(groupBoardLink(group)), `welcome:${group._id}`);
+    await ctx.db.patch("groups", group._id, { welcomedAt: Date.now() });
+    await ctx.db.insert("activity", { groupId: group._id, icon: "👋", text: "GroupElf joined the chat", createdAt: Date.now() });
+  }
 
-    const member = await upsertMember(ctx, group._id, args.senderHash);
-    const now = Date.now();
+  // 3. Safety commands run in code, before any agent (docs/02 §4.1).
+  const command = args.text ? parseCommand(args.text, { requireMention: true }) : null;
 
-    if (command) {
-      // Stored without text, so a redelivery is recognised as a duplicate.
-      await ctx.db.insert("messages", {
-        groupId: group._id,
-        memberId: member._id,
-        photonMessageId: args.photonMessageId,
-        kind: "text",
-        urls: [],
-        isDm: false,
-        status: "done",
-        createdAt: now,
-      });
-      await runCommand(ctx, group, member, command, args.photonMessageId);
-      return { status: "command" as const };
-    }
+  // 4. A paused group ingests nothing new: only start, forget me and privacy work.
+  if (group.paused && command !== "start" && command !== "forget" && command !== "privacy") {
+    return { status: "paused" };
+  }
 
-    const messageId = await ctx.db.insert("messages", {
+  const member = await upsertMember(ctx, group._id, args.senderHash);
+  const now = Date.now();
+
+  if (command) {
+    // Stored without text, so a redelivery is recognised as a duplicate.
+    await ctx.db.insert("messages", {
       groupId: group._id,
       memberId: member._id,
       photonMessageId: args.photonMessageId,
-      kind: args.kind,
-      text: args.text,
-      urls: args.urls,
-      attachment: args.attachment,
+      kind: "text",
+      urls: [],
       isDm: false,
-      status: "queued",
+      status: "done",
       createdAt: now,
     });
-    await ctx.scheduler.runAfter(0, internal.agent.process.run, { messageId });
-    return { status: "queued" as const };
-  },
+    await runCommand(ctx, group, member, command, args.photonMessageId);
+    return { status: "command" };
+  }
+
+  const messageId = await ctx.db.insert("messages", {
+    groupId: group._id,
+    memberId: member._id,
+    photonMessageId: args.photonMessageId,
+    kind: args.kind,
+    text: args.text,
+    urls: args.urls,
+    attachment: args.attachment,
+    audioStorageId: args.audioStorageId,
+    isDm: false,
+    status: "queued",
+    createdAt: now,
+  });
+  await ctx.scheduler.runAfter(0, internal.agent.process.run, { messageId });
+  return { status: "queued" };
+}
+
+/** Photon webhook entry point (sender already hashed in the httpAction). */
+export const ingest = internalMutation({
+  args: ingestArgs,
+  returns: v.object({ status: statusValidator }),
+  handler: async (ctx, args) => await ingestGroupMessage(ctx, args),
 });
 
 export const setStatus = internalMutation({

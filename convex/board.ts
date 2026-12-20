@@ -312,3 +312,30 @@ export const claimFromBoard = mutation({
     return { ok: true, message: "It's yours to get. The feed only says a gift was claimed." };
   },
 });
+
+/**
+ * Latest "Family Wrapped" card (docs/03 §9c): Treg's text-free picture plus
+ * the numbers code counted, which the board draws on top as HTML.
+ */
+export const wrapped = query({
+  args: { shareToken: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      imageUrl: v.union(v.string(), v.null()),
+      createdAt: v.number(),
+      stats: v.object({ giftsClaimed: v.number(), giftsBought: v.number(), settledTransfers: v.number(), events: v.number() }),
+    }),
+  ),
+  handler: async (ctx, { shareToken }) => {
+    const group = await groupByToken(ctx, shareToken);
+    if (!group) return null;
+    const card = await ctx.db
+      .query("wrappedCards")
+      .withIndex("by_group", (q) => q.eq("groupId", group._id))
+      .order("desc")
+      .first();
+    if (!card) return null;
+    return { imageUrl: await ctx.storage.getUrl(card.storageId), createdAt: card.createdAt, stats: card.stats };
+  },
+});

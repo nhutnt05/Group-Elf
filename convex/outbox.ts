@@ -89,13 +89,20 @@ export const enqueueMessage = internalMutation({
  */
 export const claim = internalMutation({
   args: { outboxId: v.id("outbox") },
-  returns: v.union(v.null(), v.object({ target: targetValidator, text: v.string(), attempts: v.number() })),
+  returns: v.union(
+    v.null(),
+    v.object({ target: targetValidator, text: v.string(), attempts: v.number(), web: v.boolean() }),
+  ),
   handler: async (ctx, { outboxId }) => {
     const row = await ctx.db.get("outbox", outboxId);
     if (!row || row.status !== "pending" || row.sendAfter > Date.now()) return null;
     const attempts = row.attempts + 1;
     await ctx.db.patch("outbox", outboxId, { status: "sending", attempts });
-    return { target: row.target, text: row.text, attempts };
+    // A "web" group (the Try-it-now demo chat) has no Photon space: the web
+    // chat shows sent outbox rows itself, so "sending" there is just "sent".
+    const group = row.groupId ? await ctx.db.get("groups", row.groupId) : null;
+    const web = group?.channel === "web" && row.target.kind === "space";
+    return { target: row.target, text: row.text, attempts, web };
   },
 });
 

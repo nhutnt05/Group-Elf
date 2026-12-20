@@ -1,5 +1,6 @@
 "use node";
-// Sends one outbox row through Photon. Claim → send → mark, so a row is sent
+// Sends one outbox row through Photon (or, for the web demo chat, just marks
+// it sent: the web chat reads it from the outbox). Claim → send → mark, so a row is sent
 // at most once even if this action is scheduled twice.
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -14,6 +15,11 @@ export const send = internalAction({
   handler: async (ctx, { outboxId }) => {
     const row = await ctx.runMutation(internal.outbox.claim, { outboxId });
     if (!row) return null;
+    if (row.web) {
+      // Web chat channel: delivered by the webChat.feed query, not Photon.
+      await ctx.runMutation(internal.outbox.markResult, { outboxId, ok: true });
+      return null;
+    }
     try {
       let spaceId: string;
       if (row.target.kind === "space") {

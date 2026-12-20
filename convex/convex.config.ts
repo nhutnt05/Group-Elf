@@ -1,3 +1,4 @@
+import rateLimiter from "@convex-dev/rate-limiter/convex.config.js";
 import { defineApp } from "convex/server";
 import { v } from "convex/values";
 
@@ -28,7 +29,13 @@ const app = defineApp({
     // Sentry for Node actions (docs/03 §8): errors only, ids only. Off when unset.
     SENTRY_DSN: v.optional(v.string()),
     SENTRY_ENVIRONMENT: v.optional(v.string()), // "production" on the prod deployment
+    // Treg model gateway (docs/03 §9c): "Family Wrapped" card image. Header
+    // X-Treg-Token; the docs call the variable TREG_TOKEN.
+    TREG_TOKEN: v.optional(v.string()),
   },
 });
+
+// @convex-dev/rate-limiter: the public "Try it now" chat and Wrapped cards.
+app.use(rateLimiter);
 
 export default app;

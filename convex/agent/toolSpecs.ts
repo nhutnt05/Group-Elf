@@ -72,6 +72,11 @@ export const TOOL_SPECS = {
       redraw: z.boolean().optional().describe("true only if they explicitly ask to redraw / draw again."),
     }),
   },
+  wrapItUp: {
+    description:
+      'Make the festive "Family Wrapped" card (season recap image with gifts, money and plans) on the board. Use for "wrap it up", "wrapped", "tổng kết", "làm thiệp tổng kết". Code counts the numbers.',
+    inputSchema: z.object({}),
+  },
   none: {
     description: "Nothing to do: chatter, jokes, questions not for GroupElf. In a group chat you then stay silent.",
     inputSchema: z.object({ reason: z.string().describe("Why no action, a few words.") }),

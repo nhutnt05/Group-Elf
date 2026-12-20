@@ -6,7 +6,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { env, internalAction } from "../_generated/server";
 import { fail, ok, type ToolResult } from "../activity";
-import { transcribeVoiceNote } from "../integrations/assemblyai";
+import { transcribeStoredAudio, transcribeVoiceNote } from "../integrations/assemblyai";
 import { scrapeProduct } from "../integrations/firecrawl";
 import { captureError } from "../integrations/sentry";
 import { VOICE_FALLBACK } from "../lib/notices";
@@ -33,9 +33,11 @@ export const run = internalAction({
     // Voice note → AssemblyAI (docs/03 §3). 30 s budget; on failure one
     // fallback reply ("can you type it?") and no agent run.
     if (voice && !text) {
-      const heard = c.attachment
-        ? await transcribeVoiceNote(ctx, messageId, c.attachment)
-        : ({ ok: false, reason: "voice note without attachment id" } as const);
+      const heard = c.audioStorageId
+        ? await transcribeStoredAudio(ctx, messageId, c.audioStorageId)
+        : c.attachment
+          ? await transcribeVoiceNote(ctx, messageId, c.attachment)
+          : ({ ok: false, reason: "voice note without attachment id" } as const);
       if (!heard.ok) {
         console.warn(`[voice] ${heard.reason}`);
         await captureError(new Error(heard.reason), { where: "voice.transcribe", messageId });
@@ -149,6 +151,7 @@ export const run = internalAction({
         if (result.ok) santaDrawn = true;
         return result;
       }),
+      wrapItUp: record("wrapItUp", async () => await ctx.runMutation(internal.wrapped.request, base)),
       none: record("none", async () => ok("Nothing to do. Stay silent.")),
     };
 

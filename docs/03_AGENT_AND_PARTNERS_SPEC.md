@@ -33,7 +33,7 @@ Message: "{text or transcript}"
 | `rememberFact` | `aboutMember: string, fact: string` | Supermemory add + local mirror |
 | `recallFacts` | `aboutMember: string` | Supermemory search |
 | `suggestGifts` | `forMember: string, budgetText?: string, hint?: string` | SHOULD. Recall facts (Supermemory: likes, sizes, allergies) → build 2 search queries → Firecrawl search/scrape (Anchor fallback) on shops → return 3 ideas with **real scraped prices** within budget, each excluding conflicting facts (e.g. no wool if allergic). Model only writes the 1-line "why"; prices come from scraped data. Each idea has an "add to wishlist" reply option ("@elf add 2") |
-| `wrapItUp` | — | SHOULD. Compute season stats in code → Treg image model → "Family Wrapped" card stored in `wrappedCards`, shown on board, link sent in chat |
+| `wrapItUp` | — | **Implemented P4.3** (see §9c notes). SHOULD. Compute season stats in code → Treg image model → "Family Wrapped" card stored in `wrappedCards`, shown on board, link sent in chat |
 | `callMember` | `forMember: string, question?: string` | COULD (Week 3–4). Only for members whose phone the group admin added on the board with consent; see §9d |
 | `none` | `reason: string` | no action; agent stays silent in groups |
 
@@ -132,6 +132,12 @@ Implementation notes (Day 3 / P3.2):
 - `wrapItUp`: code computes stats → prompt "festive illustrated holiday card, cozy, no text" → image → Convex storage. Overlay the real numbers (gifts claimed, transfers settled, events) **as HTML on the board**, never baked by the model (models misspell text/numbers).
 - Optional: one illustrative image per `suggestGifts` idea when the shop has no image.
 - Cap: 3 cards per group per day; demo group 20 per hour.
+
+Implementation notes (Day 4 / P4.3):
+- Treg has no npm SDK; `convex/integrations/treg.ts` uses plain HTTP: `POST https://treg.to/call/replicate.image-gen.flux-schnell` with header `X-Treg-Token` (env `TREG_TOKEN`, the name the Treg docs use), `Idempotency-Key`, `X-Treg-Route-Max-Cost: 0.02`, body `{input: {prompt, num_outputs: 1, aspect_ratio: "4:5", output_format: "webp"}}` (~$0.003 per image).
+- Image generation is async: poll `GET https://treg.to/tasks/{X-Treg-Call-Id}` every 2 s (≤ 90 s). **Verified with a live call on 2026-12-20:** the submit answers 201 with the Replicate prediction (`status: "processing"`) plus `x-treg-call-id`, `x-treg-cost-micro: 3000` and a JSON `x-treg-async` header; `/tasks/<call id>` answers `{call_id, state, status, response: {body}}` with the prediction as a JSON **string** in `response.body` (`output: ["https://…webp"]`). A team-scoped token needs no `X-Treg-Org`. The image URL expires, so it is copied into Convex storage at once.
+- The prompt asks for a text-free picture; the board draws the real numbers on top as HTML (`src/board/WrappedCard.tsx`).
+- No Treg webhook is used (none is documented on the pages read), so there is no signature to verify.
 
 ## 9d. "Call Grandma" — Photon voice line (COULD, Week 3–4)
 - Flow: `@elf call grandma` → admin must have added grandma's number on the board with a consent checkbox → Photon voice line places the call (Chorus did this with Photon SIP → LiveKit → AssemblyAI streaming STT/TTS → LLM) → bot introduces itself, asks permission to record, asks "What would you like for Christmas?" → transcript → `addWishlistItem` calls for grandma → board updates live → chat gets "📞 Grandma wants: …".
