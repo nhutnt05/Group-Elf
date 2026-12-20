@@ -20,7 +20,6 @@ function Player({ autoPlay, onMissing }: { autoPlay: boolean; onMissing: () => v
       poster={DEMO_POSTER}
       controls
       playsInline
-      muted
       autoPlay={autoPlay}
       preload={autoPlay ? "auto" : "metadata"}
     >

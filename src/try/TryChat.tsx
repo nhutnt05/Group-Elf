@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "convex/react";
+import { TRY_EVENT } from "@/try/tryEvent";
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -45,6 +46,18 @@ export function TryChat() {
   const [busy, setBusy] = useState(false);
   const [client] = useState(clientId);
   const list = useRef<HTMLOListElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onTry = (e: Event) => {
+      const example = (e as CustomEvent<string>).detail;
+      if (!example) return;
+      setText(example);
+      input.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener(TRY_EVENT, onTry);
+    return () => window.removeEventListener(TRY_EVENT, onTry);
+  }, []);
 
   const people = feed?.people ?? [];
   const me = people.find((p) => p.id === person) ?? people[0];
@@ -204,6 +217,7 @@ export function TryChat() {
           </label>
           <input
             id="try-input"
+            ref={input}
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={500}

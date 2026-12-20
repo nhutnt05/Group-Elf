@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** mastra/anthropic/claude-haiku-5.5 (agent, through the Mastra gateway; claude-opus-5.5 before 2026-12-20; `anthropic/…` models can also run direct or through an Anthropic-format relay), assemblyai-stt-3-7 (voice notes), replicate.image-gen.flux-schnell (Wrapped card, through Treg)
 - **Started:** 2026-12-19T04:39:47Z
-- **Last updated:** 2026-12-20T15:00:00Z
+- **Last updated:** 2026-12-20T16:00:00Z
 
 ## Partner evidence
 
@@ -100,10 +100,17 @@ sharing it.
 ### 2026-12-20 - working tree
 Light, festive redesign so judges can try the real product: the landing page
 puts a live family chat next to the live demo board (type or hold the mic, no
-iPhone or signup), plays a 40 s screen recording of the real app inline, and
+iPhone or signup), plays a narrated 54 s screen recording of the real app inline, and
 the board, Santa page and chat share the new warm theme (`src/pages/Landing.tsx`,
 `src/components/WatchDemo.tsx`, `src/board/`, `src/try/TryChat.tsx`,
 `tailwind.config.js`, `public/demo/`). The recording surfaced an agent reply
 that re-asked about an already-saved budget; the prompt now treats recent
 messages as context only (`convex/agent/prompts.ts`), and the re-recorded voice
 note reply just confirms the 4-way split.
+
+### 2026-12-20 - working tree
+Landing page for real users: a "What it does" section lists the six things the
+elf handles (wishlists, shared costs, voice notes, gift ideas, Secret Santa,
+plans) with an example message each; tapping one puts it in the live chat
+(`src/pages/Landing.tsx`, `src/try/tryEvent.ts`). The demo video now has a
+voice-over and plays with sound (`public/demo/`, `src/components/WatchDemo.tsx`).
