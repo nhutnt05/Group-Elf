@@ -6,6 +6,8 @@
 // to translate the date words; code still does all date arithmetic.
 import * as chrono from "chrono-node";
 
+const WEEK_MS = 7 * 24 * 60 * 60_000;
+
 export type WhenResult = { ok: true; startsAt: number; text: string } | { ok: false; reason: "none" | "ambiguous" | "past" };
 
 /** Minutes east of UTC for `timeZone` at `nowMs` (Asia/Ho_Chi_Minh → 420). */
@@ -38,7 +40,14 @@ export function parseWhen(whenText: string, nowMs: number, timeZone: string): Wh
   const start = result.start;
   const dayKnown = start.isCertain("day") || start.isCertain("weekday");
   if (!dayKnown) return { ok: false, reason: "ambiguous" };
-  const startsAt = start.date().getTime();
+  let startsAt = start.date().getTime();
+  // chrono 2.10's forwardDate compares a timezone-shifted reference with the
+  // real instant, so on a UTC host (Convex, CI) "Saturday 6pm" said on a
+  // Saturday at noon in UTC+7 jumps a week ahead. A bare weekday means the
+  // nearest one still ahead; "next Saturday" keeps chrono's answer.
+  if (!start.isCertain("day") && start.isCertain("weekday") && !/\b(next|last)\b/i.test(result.text)) {
+    while (startsAt - WEEK_MS >= nowMs) startsAt -= WEEK_MS;
+  }
   // Same day earlier than now (e.g. "today 8am" at noon) is a past event.
   if (startsAt < nowMs - 60 * 60_000) return { ok: false, reason: "past" };
   return { ok: true, startsAt, text: result.text };

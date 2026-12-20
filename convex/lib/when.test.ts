@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { parseWhen, tzOffsetMinutes } from "./when";
 
 const HCM = "Asia/Ho_Chi_Minh";
@@ -31,5 +31,22 @@ describe("parseWhen (English, group timezone)", () => {
 
   test("earlier today is in the past", () => {
     expect(parseWhen("today 8am", NOW, HCM)).toEqual({ ok: false, reason: "past" });
+  });
+});
+
+// Convex and CI run in UTC; a laptop may not. The answer must not depend on it.
+describe.each(["UTC", "Asia/Ho_Chi_Minh", "America/New_York"])("parseWhen on a host in %s", (hostTz) => {
+  beforeAll(() => {
+    vi.stubEnv("TZ", hostTz);
+  });
+  afterAll(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test("a bare weekday later today is today; 'next' is next week; earlier today rolls a week", () => {
+    expect(parseWhen("Saturday at 6pm", NOW, HCM)).toMatchObject({ ok: true, startsAt: at("2026-12-19T11:00:00Z") });
+    expect(parseWhen("next Saturday 6pm", NOW, HCM)).toMatchObject({ ok: true, startsAt: at("2026-12-26T11:00:00Z") });
+    expect(parseWhen("Saturday 8am", NOW, HCM)).toMatchObject({ ok: true, startsAt: at("2026-12-26T01:00:00Z") });
+    expect(parseWhen("Monday 7pm", NOW, HCM)).toMatchObject({ ok: true, startsAt: at("2026-12-21T12:00:00Z") });
   });
 });
