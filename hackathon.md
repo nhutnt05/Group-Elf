@@ -11,9 +11,9 @@
 - **Partner stack:** convex, firecrawl, treg, photon, mastra, assemblyai, sentry, anchorbrowser
 - **Convex features:** schema, tables, indexes, queries, mutations, actions, HTTP actions, crons, scheduled functions, file storage, realtime queries, registered component
 - **Auth:** none
-- **AI models:** mastra/anthropic/claude-haiku-5.5 (agent, through the Mastra gateway; claude-opus-5.5 before 2026-12-20), assemblyai-stt-3-7 (voice notes), replicate.image-gen.flux-schnell (Wrapped card, through Treg)
+- **AI models:** mastra/anthropic/claude-haiku-5.5 (agent, through the Mastra gateway; claude-opus-5.5 before 2026-12-20; `anthropic/…` models can also run direct or through an Anthropic-format relay), assemblyai-stt-3-7 (voice notes), replicate.image-gen.flux-schnell (Wrapped card, through Treg)
 - **Started:** 2026-12-19T04:39:47Z
-- **Last updated:** 2026-12-20T13:12:00Z
+- **Last updated:** 2026-12-20T13:55:00Z
 
 ## Partner evidence
 
@@ -68,7 +68,7 @@ ideas for USD read eBay search pages. Settle-up was checked on 10,000 random
 groups with 0 cents lost (`convex/lib/notices.ts`, `convex/demo.ts`,
 `scripts/settle-proof.ts`, `docs/validation.md`).
 
-### 2026-12-20 - working tree
+### 2026-12-20 - 0273b03, c7f52d2
 When the model call fails, the chat now gets a short note in the group's language
 instead of silence ("saved" if a tool already wrote something). The live agent moved
 to Claude Haiku 5.5 and reads its model in a mutation. New read-only `getWishlist`
@@ -78,3 +78,14 @@ actions, text p50 2.8 s and voice p50 5.8 s on dev (`convex/agent/process.ts`,
 `convex/agent/data.ts`, `convex/wishlist.ts`, `convex/expenses.ts`,
 `convex/lib/notices.ts`, `convex/agent/evals.ts`, `docs/validation.md`,
 `docs/proof/run-trace.json`).
+
+### 2026-12-20 - 1478c3b
+The agent can call `anthropic/…` models directly or through an Anthropic-format
+relay: `ANTHROPIC_BASE_URL` is declared and read by Mastra itself, so no agent
+code changed (`convex/convex.config.ts`, `.env.example`,
+`docs/03_AGENT_AND_PARTNERS_SPEC.md`).
+
+### 2026-12-20 - working tree
+README for judges: the problem, measured numbers, an as-built architecture
+diagram, a partner table with the exact files where each SDK is called, local
+setup, env var names, privacy rules and the roadmap (`README.md`).
