@@ -7,7 +7,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx } from "./_generated/server";
 import { groupBoardLink, setPaused, upsertGroup } from "./groups";
 import { forgetMember, upsertMember } from "./members";
-import { DEMO_FORGET_OFF, FORGOT_NOTICE, PAUSED_NOTICE, RESUMED_NOTICE, privacyNotice, welcomeNotice } from "./lib/notices";
+import { demoForgetOff, forgotNotice, pausedNotice, privacyNotice, resumedNotice, welcomeNotice } from "./lib/notices";
 import { type Command, parseCommand } from "./lib/text";
 import { enqueue } from "./outbox";
 
@@ -34,22 +34,22 @@ async function runCommand(
   const key = `cmd:${photonMessageId}`;
   switch (command) {
     case "stop":
-      if (await setPaused(ctx, group._id, true)) await replyInGroup(ctx, group, PAUSED_NOTICE, key);
+      if (await setPaused(ctx, group._id, true)) await replyInGroup(ctx, group, pausedNotice(group.locale), key);
       return;
     case "start":
-      if (await setPaused(ctx, group._id, false)) await replyInGroup(ctx, group, RESUMED_NOTICE, key);
+      if (await setPaused(ctx, group._id, false)) await replyInGroup(ctx, group, resumedNotice(group.locale), key);
       return;
     case "forget":
       // The public demo has shared pretend people: erasing one would break
       // the demo for every visitor until the hourly reset.
       if (group.isDemo) {
-        await replyInGroup(ctx, group, DEMO_FORGET_OFF, key);
+        await replyInGroup(ctx, group, demoForgetOff(group.locale), key);
         return;
       }
-      if (await forgetMember(ctx, member._id)) await replyInGroup(ctx, group, FORGOT_NOTICE, key);
+      if (await forgetMember(ctx, member._id)) await replyInGroup(ctx, group, forgotNotice(group.locale), key);
       return;
     case "privacy":
-      await replyInGroup(ctx, group, privacyNotice(groupBoardLink(group)), key);
+      await replyInGroup(ctx, group, privacyNotice(groupBoardLink(group), group.locale), key);
       return;
   }
 }
@@ -87,7 +87,7 @@ export async function ingestGroupMessage(ctx: MutationCtx, args: IngestArgs): Pr
   // 2. Group, created on its first message with a welcome + board link.
   const { group, created } = await upsertGroup(ctx, args.photonSpaceId);
   if (created) {
-    await replyInGroup(ctx, group, welcomeNotice(groupBoardLink(group)), `welcome:${group._id}`);
+    await replyInGroup(ctx, group, welcomeNotice(groupBoardLink(group), group.locale), `welcome:${group._id}`);
     await ctx.db.patch("groups", group._id, { welcomedAt: Date.now() });
     await ctx.db.insert("activity", { groupId: group._id, icon: "👋", text: "GroupElf joined the chat", createdAt: Date.now() });
   }

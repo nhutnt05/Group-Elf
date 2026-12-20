@@ -24,12 +24,12 @@ export async function upsertGroup(
   const id = await ctx.db.insert("groups", {
     photonSpaceId,
     name: "GroupElf group",
-    currency: "VND",
-    minorDigits: 0,
+    currency: "USD",
+    minorDigits: 2,
     shareToken: randomToken(), // 24 chars, unguessable
-    locale: "vi",
+    locale: "en",
     channel: "imessage",
-    timezone: "Asia/Ho_Chi_Minh",
+    timezone: "America/New_York",
     paused: false,
     quietStartHour: 22,
     quietEndHour: 8,

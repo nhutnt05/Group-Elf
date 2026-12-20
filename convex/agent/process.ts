@@ -7,11 +7,11 @@ import { internal } from "../_generated/api";
 import { env, internalAction } from "../_generated/server";
 import { fail, ok, type ToolResult } from "../activity";
 import { transcribeStoredAudio, transcribeVoiceNote } from "../integrations/assemblyai";
-import { scrapeProductWithBrowser } from "../integrations/anchor";
-import { scrapeProduct, searchShops } from "../integrations/firecrawl";
-import { findIdeas, searchQueries } from "../lib/gifts";
+import { scrapeListingWithBrowser, scrapeProductWithBrowser } from "../integrations/anchor";
+import { scrapeListing, scrapeProduct, searchShops } from "../integrations/firecrawl";
+import { findIdeas, findIdeasInShops, type Idea, SHOP_SEARCH, searchQueries, SKIP_DOMAINS } from "../lib/gifts";
 import { captureError } from "../integrations/sentry";
-import { VOICE_FALLBACK } from "../lib/notices";
+import { voiceFallback } from "../lib/notices";
 import { describeProduct, isHttpUrl, type ScrapeResult, toCheckRecord } from "../lib/product";
 import { shouldRespond } from "../lib/respond";
 import { truncateReply } from "../lib/text";
@@ -20,6 +20,61 @@ import { buildPrompt } from "./prompts";
 import { quotedFrom } from "./toolSpecs";
 
 type Call = { name: string; args: string; ok: boolean };
+
+type GiftWho = { currency: string; minorDigits: number; locale: "en" | "vi"; budgetMinor?: number; avoid: string[]; likes: string[] };
+
+// Shop URLs and outcomes only (never message text): enough to see why a search found nothing.
+const logOutcome = (tag: string, url: string, outcome: string) => console.log(`[gifts] ${tag} ${url.slice(0, 120)} → ${outcome}`);
+
+/**
+ * suggestGifts search (docs/03 §1.3). A wired shop (VND: Tiki) → its own
+ * search pages; otherwise web search → product pages. Prices come only from
+ * scraped pages, parsed by lib/money.
+ */
+async function giftIdeas(who: GiftWho, hint: string | undefined, budgetText: string | undefined): Promise<Idea[] | "off"> {
+  const shop = SHOP_SEARCH[who.currency];
+  if (shop) {
+    const topics = searchQueries({ hint, likes: who.likes, locale: who.locale }).map((q) => q.replace(/ gift$/, ""));
+    const { ideas, configured } = await findIdeasInShops({
+      urls: topics.map(shop.url),
+      budgetMinor: who.budgetMinor,
+      avoid: who.avoid,
+      read: async (url) => {
+        const r = await scrapeListing(url, shop.host, who.currency, who.minorDigits);
+        logOutcome("firecrawl", url, r.ok ? `${r.items.length} products` : r.reason.slice(0, 80));
+        return r;
+      },
+      readWithBrowser: async (url) => {
+        const r = await scrapeListingWithBrowser(url, shop.host, who.currency, who.minorDigits);
+        logOutcome("anchor", url, r.ok ? `${r.items.length} products` : r.reason.slice(0, 80));
+        return r;
+      },
+    });
+    return configured ? ideas : "off";
+  }
+  const country = who.currency === "USD" ? "US" : undefined;
+  const searches = await Promise.all(
+    searchQueries({ hint, likes: who.likes, locale: who.locale, budgetText }).map((q) =>
+      searchShops(q, { limit: 8, country, excludeDomains: SKIP_DOMAINS }),
+    ),
+  );
+  for (const s of searches) if (!s.ok) console.warn(`[gifts] search failed: ${s.reason}`);
+  if (searches.some((s) => !s.ok && !s.configured)) return "off";
+  const hits = searches.flatMap((s) => (s.ok ? s.hits : []));
+  console.log(`[gifts] ${hits.length} search hits`);
+  const logged = (tag: string, fn: (url: string) => Promise<ScrapeResult>) => async (url: string) => {
+    const r = await fn(url);
+    logOutcome(tag, url, r.ok ? `price ${r.product.priceMinor ?? "none"}` : r.reason.slice(0, 80));
+    return r;
+  };
+  return await findIdeas({
+    hits,
+    budgetMinor: who.budgetMinor,
+    avoid: who.avoid,
+    scrape: logged("firecrawl", (url) => scrapeProduct(url, who.currency, who.minorDigits)),
+    browser: logged("anchor", (url) => scrapeProductWithBrowser(url, who.currency, who.minorDigits)),
+  });
+}
 
 export const run = internalAction({
   args: { messageId: v.id("messages") },
@@ -47,12 +102,12 @@ export const run = internalAction({
           messageId,
           input: "[voice note]",
           toolCalls: [],
-          reply: VOICE_FALLBACK,
+          reply: voiceFallback(c.group.locale),
           model: "assemblyai",
           latencyMs: Date.now() - started,
           error: heard.reason,
         });
-        await ctx.runMutation(internal.agent.data.finish, { messageId, status: "failed", reply: VOICE_FALLBACK });
+        await ctx.runMutation(internal.agent.data.finish, { messageId, status: "failed", reply: voiceFallback(c.group.locale) });
         return null;
       }
       text = heard.text;
@@ -92,6 +147,7 @@ export const run = internalAction({
           result = fail(`Tool error: ${err instanceof Error ? err.message : String(err)}`);
         }
         calls.push({ name, args: JSON.stringify(a).slice(0, 1000), ok: result.ok });
+        if (!result.ok) console.warn(`[agent] ${name} failed: ${result.message.slice(0, 200)}`);
         return result;
       };
     const str = (x: unknown) => (typeof x === "string" ? x : undefined);
@@ -164,19 +220,8 @@ export const run = internalAction({
           budgetText: str(a.budgetText),
         });
         if (!who.ok) return fail(who.message);
-        const country = who.currency === "VND" ? "VN" : who.currency === "USD" ? "US" : undefined;
-        const searches = await Promise.all(
-          searchQueries({ hint: str(a.hint), likes: who.likes, locale: who.locale }).map((q) => searchShops(q, { limit: 5, country })),
-        );
-        const down = searches.find((s) => !s.ok && !s.configured);
-        if (down) return fail("Gift search isn't switched on yet. Say so briefly.");
-        const ideas = await findIdeas({
-          hits: searches.flatMap((s) => (s.ok ? s.hits : [])),
-          budgetMinor: who.budgetMinor,
-          avoid: who.avoid,
-          scrape: (url) => scrapeProduct(url, who.currency, who.minorDigits),
-          browser: (url) => scrapeProductWithBrowser(url, who.currency, who.minorDigits),
-        });
+        const ideas = await giftIdeas(who, str(a.hint), str(a.budgetText));
+        if (ideas === "off") return fail("Gift search isn't switched on yet. Say so briefly.");
         if (ideas.length === 0) return fail("No shop page with a readable price fit. Say you couldn't find priced ideas and ask for a different kind of gift or budget.");
         const saved = await ctx.runMutation(internal.gifts.save, {
           groupId: c.groupId,

@@ -7,12 +7,12 @@ Follow Convex best practices: validators on every function (`args` + `returns`),
 groups: defineTable({
   photonSpaceId: v.string(),
   name: v.string(),
-  currency: v.string(),            // ISO 4217, default "VND" or "USD"
+  currency: v.string(),            // ISO 4217, default "USD" (VND supported)
   minorDigits: v.number(),         // VND 0, USD 2
   shareToken: v.string(),          // 24+ char random, for read-only board
   locale: v.union(v.literal("en"), v.literal("vi")),
   channel: v.union(v.literal("imessage"), v.literal("web")),   // "web" = Try-it-now demo chat
-  timezone: v.string(),            // IANA, default "Asia/Ho_Chi_Minh"
+  timezone: v.string(),            // IANA, default "America/New_York"
   paused: v.boolean(),             // set by "@elf stop", cleared by "@elf start"
   quietStartHour: v.number(),      // default 22 — no proactive messages (price alerts, digests)
   quietEndHour: v.number(),        // default 8
@@ -25,7 +25,7 @@ members: defineTable({
   groupId: v.id("groups"),
   senderHash: v.string(),          // HMAC-SHA256(photon sender id, SENDER_HASH_SECRET). Raw phone/email is NEVER stored
   displayName: v.string(),
-  aliases: v.array(v.string()),    // "mom", "mẹ", "Linh"
+  aliases: v.array(v.string()),    // "mom", "grandma", "Emma"
   isBot: v.boolean(),
   joinedAt: v.number(),
 }).index("by_group", ["groupId"]).index("by_group_sender", ["groupId", "senderHash"])
@@ -249,8 +249,8 @@ Every mutation that changes the board also writes one `activity` row.
 | `@elf privacy` / `@elf riêng tư` | — | re-sends the privacy notice (+ board link) |
 
 Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the command must be the whole message, and in a group it must start or end with the mention (`@elf`, `elf`, `groupelf`, `yêu tinh`); accents optional (`dung`, `xoa toi`). A command's message row is stored **without text** (status `done`) so redeliveries stay idempotent. While paused only `start`, `forget me` and `privacy` work; any other message is dropped without storing it (no new member either). In a DM the mention is optional; `forget me` there forgets the sender in **every** group (`members.by_sender`); `stop/start` answer "use this in the group". `forget` also scrubs `agentRuns.input/reply/toolCalls` of their messages, deletes their price watches + snapshots, and replaces `senderHash` with `forgotten:<random>` so a later message starts a fresh member. Supermemory deletion is a TODO until Supermemory is wired.
-- **Welcome notice** on first message in a new group (sets `welcomedAt`, outbox `system`, dedupe `welcome:<groupId>`): bilingual VI/EN (`lib/notices.ts`), the board link `<PUBLIC_APP_URL>/g/<shareToken>`, what GroupElf stores (names, wishlist, expenses, events, short facts), what it never stores (phone numbers, other chats), and the commands above.
-- **New group defaults:** `shareToken` 24 chars (18 random bytes, base64url), `VND`/`minorDigits 0`, `locale vi`, `Asia/Ho_Chi_Minh`, quiet 22→8. **New member:** `displayName "Member N"` (Photon sends no names) until the agent learns a name.
+- **Welcome notice** on first message in a new group (sets `welcomedAt`, outbox `system`, dedupe `welcome:<groupId>`): in the group's language (`lib/notices.ts`: English by default, Vietnamese when `locale` is `vi`; DMs are English), the board link `<PUBLIC_APP_URL>/g/<shareToken>`, what GroupElf stores (names, wishlist, expenses, events, short facts), what it never stores (phone numbers, other chats), and the commands above.
+- **New group defaults:** `shareToken` 24 chars (18 random bytes, base64url), `USD`/`minorDigits 2`, `locale en`, `America/New_York`, quiet 22→8 (changed Day 4 for the global submission; a Vietnamese group is `VND`/`0`/`vi`/`Asia/Ho_Chi_Minh`, set by hand for now). **New member:** `displayName "Member N"` (Photon sends no names) until the agent learns a name.
 - **Quiet hours:** `outbox` jobs of type `proactive` (price alerts, digests) scheduled during `quietStartHour–quietEndHour` (group timezone) are deferred to `quietEndHour`. Direct replies are never deferred.
 - `SENDER_HASH_SECRET` is a Convex env var; rotate = re-identify on next message.
 
@@ -263,8 +263,8 @@ Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the 
 - `outbox.retry` every 1 min for `pending` older than 30 s (25 per run). Send path: `outboxSend.send` (Node action) → `outbox.claim` (pending + due → `sending`, attempts+1) → Photon → `outbox.markResult` (`sent` / back to `pending` with backoff / `failed` after 3). Known gap: a row stuck in `sending` (action crashed mid-send) is not re-queued yet.
 
 ## 7. Demo helpers (`convex/demo.ts`, internal + guarded by `isDemo`)
-- `demo.seed` — creates "Nguyen Family 🎄" group with 5 members, 4 wishlist items, 3 expenses, 1 event. Implemented (P4.1): `shareToken: "demo"` (so the board is `/g/demo`), `channel: "web"`, idempotent; one wish has a simulated price history; demo members use `senderHash: "demo:<n>"` (grandma `offline:`). The price cron never scrapes demo groups.
-- `demo.reset` — deletes only `isDemo` group data. Implemented (P4.2): deletes every `isDemo` group and all its rows (items, watches, snapshots, Santa rounds + assignments, messages + agent runs + audio, expenses, events, activity, memories, calls, wrapped cards + storage, members), throws if handed a non-demo group, then reseeds. Outbox rows stay (no group index; they fail harmlessly). A cron runs it every hour so the public demo board heals itself.
+- `demo.seed` — creates the English "Carter Family 🎄" group (USD, `locale en`, Emma, Leo, Mom, Dad, Grandma) with 5 members, 4 wishlist items, 3 expenses, 1 event. Implemented (P4.1): `shareToken: "demo"` (so the board is `/g/demo`), `channel: "web"`, idempotent; one wish has a simulated price history; demo members use `senderHash: "demo:<n>"` (grandma `offline:`). The price cron never scrapes demo groups.
+- `demo.reset` — deletes only `isDemo` group data. Implemented (P4.2): deletes every `isDemo` group and all its rows (items, watches, snapshots, Santa rounds + assignments, messages + agent runs + audio, expenses, events, activity, memories, calls, wrapped cards + storage, members), throws if handed a non-demo group, then reseeds. Outbox rows are deleted too (see §7b). A cron runs it every hour so the public demo board heals itself.
 - `demo.forcePriceCheck({itemId, fakePriceMinor?})` — runs the watcher; with `fakePriceMinor` simulates a drop (UI must label "simulated" when used). Implemented (P3.2): the fake price is refused outside `isDemo` groups and must be a positive integer; it writes a snapshot with `source: "simulated"` and the alert ends with "(simulated price drop)". Returns `{status: "no_watch"}` for an item without a link. A drop alert needs an earlier real (or simulated) price to compare with.
 
 ### 7b. "Try it now" web chat (implemented Day 4 / P4.3, `convex/webChat.ts`)
@@ -281,7 +281,7 @@ Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the 
 - `gifts.context` (internal query): resolves the person, parses the budget with lib/money, reads facts from `memories` (Supermemory not wired yet) → `avoid` / `likes` terms (`lib/gifts.ts`).
 - `gifts.save`: stores the list, sends the numbered list written by code (`ideasText`), logs "N gift ideas found for X" (no prices, no products).
 - `gifts.pick({n})`: idea n of the latest list if under 24 h old; the `addSuggestedGift` tool then calls `wishlist.add` with the scraped price, so the new wish starts with a price watch.
-- `demo.seed` adds 3 facts (Linh: likes music and books, allergic to wool; Mẹ: likes gardening).
+- `demo.seed` adds 3 facts (Emma: likes music and books, allergic to wool; Mom: likes gardening).
 
 ### 7c. Family Wrapped (implemented Day 4 / P4.3, `convex/wrapped.ts`, `convex/wrappedRun.ts`)
 - `wrapped.request` (tool `wrapItUp`): needs `TREG_TOKEN`, checks the cap, schedules `wrappedRun.generate`.

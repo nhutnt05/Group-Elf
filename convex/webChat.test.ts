@@ -55,7 +55,7 @@ describe("webChat", () => {
   test("feed offers 3 pretend people, display names only, nothing else", async () => {
     const t = newT();
     const { feed } = await demo(t);
-    expect(feed.people.map((p) => p.name)).toEqual(["Linh", "Minh", "Mẹ"]);
+    expect(feed.people.map((p) => p.name)).toEqual(["Emma", "Leo", "Mom"]);
     expect(Object.keys(feed.people[0]).sort()).toEqual(["id", "name"]);
     expect(JSON.stringify(feed)).not.toMatch(/demo:|offline:|senderHash/);
     expect(feed.entries).toEqual([]);
@@ -71,26 +71,26 @@ describe("webChat", () => {
   test("a message takes the same ingest path: stored, queued for the agent, shown pending", async () => {
     const t = newT();
     const { byName } = await demo(t);
-    const r = await send(t, byName.Linh, "  @elf Mẹ thích khăn len đỏ, tầm 500k https://shop.test/scarf  ");
+    const r = await send(t, byName.Emma, "  @elf Mom wants a red scarf, around $60 https://shop.test/scarf  ");
     expect(r).toEqual({ ok: true, status: "queued" });
     const msgs = await t.run(async (ctx) => await ctx.db.query("messages").collect());
     expect(msgs).toHaveLength(1);
     expect(msgs[0]).toMatchObject({
       kind: "text",
-      text: "@elf Mẹ thích khăn len đỏ, tầm 500k https://shop.test/scarf",
+      text: "@elf Mom wants a red scarf, around $60 https://shop.test/scarf",
       urls: ["https://shop.test/scarf"],
       status: "queued",
     });
     expect(msgs[0].photonMessageId).toMatch(/^web:/);
     const feed = await t.query(api.webChat.feed, {});
     expect(feed!.entries).toHaveLength(1);
-    expect(feed!.entries[0]).toMatchObject({ from: "member", name: "Linh", pending: true, voice: false });
+    expect(feed!.entries[0]).toMatchObject({ from: "member", name: "Emma", pending: true, voice: false });
   });
 
   test("same clientMessageId twice → one message", async () => {
     const t = newT();
     const { byName } = await demo(t);
-    const args = { clientId: CLIENT, clientMessageId: nextId(), memberId: byName.Minh, text: "@elf hi" };
+    const args = { clientId: CLIENT, clientMessageId: nextId(), memberId: byName.Leo, text: "@elf hi" };
     expect(await t.mutation(api.webChat.send, args)).toEqual({ ok: true, status: "queued" });
     expect(await t.mutation(api.webChat.send, args)).toEqual({ ok: true, status: "duplicate" });
   });
@@ -98,11 +98,11 @@ describe("webChat", () => {
   test("only the demo's pretend people can speak; ids are checked", async () => {
     const t = newT();
     const { byName } = await demo(t);
-    const grandma = await t.run(async (ctx) => (await ctx.db.query("members").collect()).find((m) => m.displayName === "Bà ngoại")!._id);
+    const grandma = await t.run(async (ctx) => (await ctx.db.query("members").collect()).find((m) => m.displayName === "Grandma")!._id);
     expect(await send(t, grandma, "@elf hi")).toMatchObject({ ok: false });
     expect(await send(t, "not-an-id", "@elf hi")).toMatchObject({ ok: false });
-    expect(await send(t, byName.Linh, "@elf hi", { clientId: "short" })).toMatchObject({ ok: false });
-    expect(await send(t, byName.Linh, "   ")).toMatchObject({ ok: false });
+    expect(await send(t, byName.Emma, "@elf hi", { clientId: "short" })).toMatchObject({ ok: false });
+    expect(await send(t, byName.Emma, "   ")).toMatchObject({ ok: false });
 
     // A member of a real group can't be used from the web chat.
     const real = await t.run(async (ctx) => {
@@ -120,23 +120,23 @@ describe("webChat", () => {
   test("rate limit: 20 messages per 10 minutes per browser, then a retry time", async () => {
     const t = newT();
     const { byName } = await demo(t);
-    for (let i = 0; i < 20; i++) expect((await send(t, byName.Linh, `hello ${i}`)).ok).toBe(true);
-    const r = await send(t, byName.Linh, "one more");
+    for (let i = 0; i < 20; i++) expect((await send(t, byName.Emma, `hello ${i}`)).ok).toBe(true);
+    const r = await send(t, byName.Emma, "one more");
     expect(r).toMatchObject({ ok: false, reason: expect.stringContaining("20 per 10 minutes") });
     expect(r.ok === false && r.retryAfter).toBeGreaterThan(0);
     // Another browser is not affected.
-    expect((await send(t, byName.Linh, "hi", { clientId: "other_browser_123456" })).ok).toBe(true);
+    expect((await send(t, byName.Emma, "hi", { clientId: "other_browser_123456" })).ok).toBe(true);
     // Ten minutes later it works again.
     vi.advanceTimersByTime(10 * 60 * 1000 + 1);
-    expect((await send(t, byName.Linh, "back")).ok).toBe(true);
+    expect((await send(t, byName.Emma, "back")).ok).toBe(true);
   });
 
   test("replies to the web group are delivered to the feed, never to Photon", async () => {
     const t = newT();
     const { byName } = await demo(t);
-    await send(t, byName.Linh, "@elf who owes what?");
+    await send(t, byName.Emma, "@elf who owes what?");
     const messageId = await t.run(async (ctx) => (await ctx.db.query("messages").first())!._id);
-    await t.mutation(internal.agent.data.finish, { messageId, status: "done", reply: "Minh → Linh 300.000 ₫" });
+    await t.mutation(internal.agent.data.finish, { messageId, status: "done", reply: "Leo → Emma $30.00" });
     const row = await t.run(async (ctx) => (await ctx.db.query("outbox").first())!);
     await t.action(internal.outboxSend.send, { outboxId: row._id });
     expect(photon.sendText).not.toHaveBeenCalled();
@@ -144,7 +144,7 @@ describe("webChat", () => {
     const feed = await t.query(api.webChat.feed, {});
     expect(feed!.entries.map((e) => [e.from, e.text])).toEqual([
       ["member", "@elf who owes what?"],
-      ["elf", "Minh → Linh 300.000 ₫"],
+      ["elf", "Leo → Emma $30.00"],
     ]);
   });
 
@@ -161,9 +161,9 @@ describe("webChat", () => {
   test("@elf forget me is refused in the demo (pretend people stay)", async () => {
     const t = newT();
     const { byName } = await demo(t);
-    expect(await send(t, byName.Minh, "@elf forget me")).toEqual({ ok: true, status: "command" });
+    expect(await send(t, byName.Leo, "@elf forget me")).toEqual({ ok: true, status: "command" });
     const members = await t.run(async (ctx) => await ctx.db.query("members").collect());
-    expect(members.find((m) => m.displayName === "Minh")!.senderHash).toBe("demo:1");
+    expect(members.find((m) => m.displayName === "Leo")!.senderHash).toBe("demo:1");
     const out = await t.run(async (ctx) => await ctx.db.query("outbox").collect());
     expect(out.map((o) => o.text).join(" ")).toContain("demo");
   });
@@ -174,7 +174,7 @@ describe("webChat", () => {
     const up = await t.mutation(api.webChat.generateUploadUrl, { clientId: CLIENT });
     expect(up.ok).toBe(true);
     const audio = await t.run(async (ctx) => await ctx.storage.store(new Blob(["opus"], { type: "audio/webm" })));
-    expect(await send(t, byName["Mẹ"], undefined, { audioStorageId: audio })).toEqual({ ok: true, status: "queued" });
+    expect(await send(t, byName.Mom, undefined, { audioStorageId: audio })).toEqual({ ok: true, status: "queued" });
     const msg = await t.run(async (ctx) => (await ctx.db.query("messages").first())!);
     expect(msg).toMatchObject({ kind: "audio", audioStorageId: audio, status: "queued" });
     const feed = await t.query(api.webChat.feed, {});
@@ -185,14 +185,14 @@ describe("webChat", () => {
     const t = newT();
     const { byName } = await demo(t);
     const file = await t.run(async (ctx) => await ctx.storage.store(new Blob(["<html>"], { type: "text/html" })));
-    expect(await send(t, byName.Linh, undefined, { audioStorageId: file })).toMatchObject({ ok: false });
+    expect(await send(t, byName.Emma, undefined, { audioStorageId: file })).toMatchObject({ ok: false });
     expect(await t.run(async (ctx) => await ctx.db.system.get("_storage", file))).toBeNull();
   });
 
   test("demo.reset wipes the chat history (messages and outbox)", async () => {
     const t = newT();
     const { byName } = await demo(t);
-    await send(t, byName.Linh, "@elf forget me");
+    await send(t, byName.Emma, "@elf forget me");
     expect(await t.run(async (ctx) => (await ctx.db.query("outbox").collect()).length)).toBeGreaterThan(0);
     await t.mutation(internal.demo.reset, {});
     expect(await t.run(async (ctx) => (await ctx.db.query("outbox").collect()).length)).toBe(0);

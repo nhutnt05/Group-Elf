@@ -74,7 +74,7 @@ export const save = internalMutation({
       await enqueue(ctx, {
         group,
         target: { kind: "space", spaceId: group.photonSpaceId },
-        text: `🎁 Thiệp Family Wrapped xong rồi! (Your Family Wrapped card is ready.) ${groupBoardLink(group)}`,
+        text: `${group.locale === "vi" ? "🎁 Thiệp Family Wrapped xong rồi!" : "🎁 Your Family Wrapped card is ready!"} ${groupBoardLink(group)}`,
         kind: "reply",
         dedupeKey: `wrapped:${requestKey}`,
       });
@@ -93,7 +93,7 @@ export const failed = internalMutation({
     await enqueue(ctx, {
       group,
       target: { kind: "space", spaceId: group.photonSpaceId },
-      text: "🎨 Lần này mình chưa vẽ được thiệp, thử lại sau nhé. (Couldn't make the card this time, try again later.)",
+      text: group.locale === "vi" ? "🎨 Lần này mình chưa vẽ được thiệp, thử lại sau nhé." : "🎨 Couldn't make the card this time, try again later.",
       kind: "reply",
       dedupeKey: `wrapped:${requestKey}`,
     });

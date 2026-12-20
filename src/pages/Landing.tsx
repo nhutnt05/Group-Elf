@@ -49,7 +49,7 @@ export function Landing() {
             <h1 className="text-[2.5rem] font-extrabold leading-[1.05] tracking-tight sm:text-6xl">Your group chat, organized ✨</h1>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-frost">
               GroupElf lives in your family's iMessage group. Say it once in the chat, and the wishlists, shared costs and
-              plans land on one live board. Its settle-up was checked on 1,000 random families and never lost a single đồng.
+              plans land on one live board. Its settle-up was checked on 1,000 random families and never lost a single cent.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <WatchDemo variant="hero" />
@@ -62,17 +62,17 @@ export function Landing() {
           {/* The whole product in one picture: a chat line becomes a gift tag. */}
           <figure aria-label="A chat message becomes a wishlist item" className="mx-auto w-full max-w-xs">
             <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-[#0A84FF] px-4 py-2.5 text-[15px] leading-snug text-white">
-              @elf mẹ thích khăn len đỏ, tầm 500k
+              @elf mom wants a red wool scarf, around $60
             </div>
             <div className="mt-2 w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-night-800 px-4 py-2.5 text-[15px] leading-snug">
-              Đã thêm “khăn len đỏ” cho Mẹ, ngân sách 500.000 ₫ 🎁
+              Added “red wool scarf” for Mom, budget $60.00 🎁
             </div>
             <div className="mt-6 flex flex-col items-center">
               <span aria-hidden className="h-6 w-px bg-holly" />
               <div className="gift-tag w-56 rounded-b-2xl bg-cream px-4 pb-4 pt-8 text-ink shadow-[0_10px_24px_-12px_rgb(0_0_0/0.6)]">
-                <p className="text-sm text-ink/60">For Mẹ</p>
-                <p className="text-lg font-semibold">Khăn len đỏ</p>
-                <p className="tabular mt-1 text-sm text-ink/70">Budget 500.000 ₫</p>
+                <p className="text-sm text-ink/60">For Mom</p>
+                <p className="text-lg font-semibold">Red wool scarf</p>
+                <p className="tabular mt-1 text-sm text-ink/70">Budget $60.00</p>
               </div>
             </div>
           </figure>

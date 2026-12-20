@@ -23,9 +23,10 @@ function clientId(): string {
 }
 
 const STARTERS = [
-  "@elf Mẹ thích khăn len đỏ, tầm 500k",
-  "@elf I paid 300k for flowers, split with everyone",
-  "@elf dinner at Bà's next Saturday 7pm",
+  "@elf Dad wants noise-cancelling headphones, around $150",
+  "@elf I paid $45 for flowers, split with everyone",
+  "@elf dinner at Grandma's next Saturday 7pm",
+  "@elf gift ideas for Emma under $40",
   "@elf who owes what?",
   "@elf wrap it up",
 ];
@@ -107,7 +108,7 @@ export function TryChat() {
   return (
     <section aria-label="Try GroupElf in a demo family chat" className="flex h-[600px] flex-col overflow-hidden rounded-3xl bg-night-800 ring-1 ring-night-700">
       <header className="border-b border-night-700 px-4 py-3">
-        <p className="font-semibold">{feed?.groupName ?? "Nguyen Family 🎄"}</p>
+        <p className="font-semibold">{feed?.groupName ?? "Carter Family 🎄"}</p>
         <div className="mt-2 flex items-center gap-2 text-sm">
           <span id="try-me" className="text-frost">
             You are

@@ -7,12 +7,12 @@ export default defineSchema({
   groups: defineTable({
     photonSpaceId: v.string(),
     name: v.string(),
-    currency: v.string(), // ISO 4217, default "VND" or "USD"
+    currency: v.string(), // ISO 4217, default "USD" (also "VND")
     minorDigits: v.number(), // VND 0, USD 2
     shareToken: v.string(), // 24+ char random, for read-only board
     locale: v.union(v.literal("en"), v.literal("vi")),
     channel: v.union(v.literal("imessage"), v.literal("web")), // "web" = Try-it-now demo chat
-    timezone: v.string(), // IANA, default "Asia/Ho_Chi_Minh"
+    timezone: v.string(), // IANA, default "America/New_York"
     paused: v.boolean(), // set by "@elf stop", cleared by "@elf start"
     quietStartHour: v.number(), // default 22 — no proactive messages (price alerts, digests)
     quietEndHour: v.number(), // default 8
@@ -27,7 +27,7 @@ export default defineSchema({
     groupId: v.id("groups"),
     senderHash: v.string(), // HMAC-SHA256(photon sender id, SENDER_HASH_SECRET). Raw phone/email is NEVER stored
     displayName: v.string(),
-    aliases: v.array(v.string()), // "mom", "mẹ", "Linh"
+    aliases: v.array(v.string()), // "mom", "grandma", "Emma"
     isBot: v.boolean(),
     joinedAt: v.number(),
   })

@@ -1,7 +1,7 @@
 import { formatAmount } from "@/lib/format";
 import { useBoard } from "./context";
 
-/** The fewest payments that make everyone even ("Minh → Lan 340,000₫"). */
+/** The fewest payments that make everyone even ("Leo → Emma $34.50"). */
 export function SettleUpList({ transfers }: { transfers: Array<{ from: string; to: string; amountMinor: number }> }) {
   const { currency, locale } = useBoard();
   if (transfers.length === 0) return <p className="text-sm text-frost">Everyone is even.</p>;

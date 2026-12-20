@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { MIN_LANGUAGE_CONFIDENCE, VOICE_TIMEOUT_MS, readTranscript, remaining, transcriptParams } from "./voice";
-import { VOICE_FALLBACK } from "./notices";
+import { voiceFallback } from "./notices";
 
 describe("transcriptParams (AssemblyAI docs)", () => {
   test("STT-3.7 with language detection, audio by URL", () => {
@@ -45,8 +45,7 @@ describe("budget", () => {
   });
 
   test("the fallback reply asks to type it, in VI and EN (docs/03 §3)", () => {
-    expect(VOICE_FALLBACK).toContain("🙉");
-    expect(VOICE_FALLBACK).toContain("Couldn't hear that one");
-    expect(VOICE_FALLBACK).toContain("gõ chữ");
+    expect(voiceFallback()).toBe("🙉 Couldn't hear that one, can you type it?");
+    expect(voiceFallback("vi")).toContain("gõ chữ");
   });
 });

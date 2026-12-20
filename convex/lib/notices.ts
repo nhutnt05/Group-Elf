@@ -1,50 +1,70 @@
 // Fixed texts GroupElf sends without the LLM (docs/02 §4.1). Pure.
-// Bilingual by default (group locale is "vi"), short, no personal data.
+// English by default; groups with locale "vi" get Vietnamese. Short, no personal data.
+
+export type Locale = "en" | "vi";
 
 export function boardLink(appUrl: string, shareToken: string): string {
   return `${appUrl.replace(/\/+$/, "")}/g/${shareToken}`;
 }
 
-export function welcomeNotice(link: string): string {
+export function welcomeNotice(link: string, locale: Locale = "en"): string {
+  if (locale === "vi")
+    return [
+      "👋 Chào cả nhà, mình là GroupElf! Mình ghi wishlist, chi tiêu chung và lịch hẹn của nhóm lên một bảng chung:",
+      link,
+      "Mình lưu: tên hiển thị, wishlist, khoản chi, sự kiện, vài ghi chú ngắn. Không lưu số điện thoại hay chat khác.",
+      "Lệnh: @elf dừng · @elf bật · @elf xoá tôi · @elf privacy",
+    ].join("\n");
   return [
-    "👋 Chào cả nhà, mình là GroupElf! Mình ghi wishlist, chi tiêu chung và lịch hẹn của nhóm lên một bảng chung:",
+    "👋 Hi everyone, I'm GroupElf! I keep the group's wishlists, shared expenses and plans on one live board:",
     link,
-    "Mình lưu: tên hiển thị, wishlist, khoản chi, sự kiện, vài ghi chú ngắn. Không lưu số điện thoại hay chat khác.",
-    "Lệnh: @elf dừng · @elf bật · @elf xoá tôi · @elf privacy",
-    "(EN: I keep wishlists, shared expenses and events on a live board. I never store phone numbers. Commands: @elf stop / start / forget me / privacy)",
+    "I store display names, wishlists, expenses, events and a few short notes. Never phone numbers or other chats.",
+    "Commands: @elf stop · @elf start · @elf forget me · @elf privacy",
   ].join("\n");
 }
 
-export function privacyNotice(link?: string): string {
+export function privacyNotice(link?: string, locale: Locale = "en"): string {
+  if (locale === "vi")
+    return [
+      "🔒 GroupElf lưu: tên hiển thị, wishlist, khoản chi, sự kiện, vài ghi chú ngắn. Không bao giờ lưu số điện thoại hay chat khác.",
+      "@elf dừng = mình im lặng · @elf bật = bật lại · @elf xoá tôi = xoá dữ liệu của bạn",
+      ...(link ? [link] : []),
+    ].join("\n");
   return [
-    "🔒 GroupElf lưu: tên hiển thị, wishlist, khoản chi, sự kiện, vài ghi chú ngắn. Không bao giờ lưu số điện thoại hay chat khác.",
-    "@elf dừng = mình im lặng · @elf bật = bật lại · @elf xoá tôi = xoá dữ liệu của bạn",
+    "🔒 GroupElf stores display names, wishlists, expenses, events and a few short notes. Never phone numbers or other chats.",
+    "@elf stop = I go quiet · @elf start = I'm back · @elf forget me = erase your data",
     ...(link ? [link] : []),
-    "(EN: I store display names, wishlists, expenses, events and short notes. Never phone numbers. @elf stop / start / forget me)",
   ].join("\n");
 }
 
-export const PAUSED_NOTICE = "⏸️ Đã tạm dừng. Nói “@elf bật” để gọi mình dậy. (Paused. Say @elf start to wake me.)";
-export const RESUMED_NOTICE = "▶️ Mình quay lại rồi! (I'm back!)";
-export const FORGOT_NOTICE =
-  "🧹 Đã xoá dữ liệu của bạn: wishlist tự thêm, ghi chú, nội dung tin nhắn. Khoản chi được giữ (tên: “Former member”) để số dư của mọi người vẫn đúng. (Done — I forgot you.)";
-export const DM_INTRO =
-  "👋 Mình là GroupElf. Mình làm việc trong group chat: thêm mình vào group gia đình nhé. Secret Santa sẽ được báo riêng ở đây. (I work in group chats — add me to your family group.)";
+export const pausedNotice = (locale: Locale = "en") =>
+  locale === "vi" ? "⏸️ Đã tạm dừng. Nói “@elf bật” để gọi mình dậy." : "⏸️ Paused. Say “@elf start” to wake me up.";
+export const resumedNotice = (locale: Locale = "en") => (locale === "vi" ? "▶️ Mình quay lại rồi!" : "▶️ I'm back!");
+export const forgotNotice = (locale: Locale = "en") =>
+  locale === "vi"
+    ? "🧹 Đã xoá dữ liệu của bạn: wishlist tự thêm, ghi chú, nội dung tin nhắn. Khoản chi được giữ (tên: “Former member”) để số dư của mọi người vẫn đúng."
+    : "🧹 Done, I forgot you: your own wishlist items, notes and message text are gone. Expenses stay (as “Former member”) so everyone's balances still add up.";
+export const demoForgetOff = (locale: Locale = "en") =>
+  locale === "vi"
+    ? "🧪 Trong bản demo, “quên tôi” bị tắt để không xoá nhân vật mẫu. Trong group thật, lệnh này xoá dữ liệu của bạn."
+    : "🧪 “Forget me” is off in the demo so the pretend family stays. In a real group chat it erases your data.";
 // docs/03 §3: a voice note we couldn't transcribe within 30 s.
-export const DEMO_FORGET_OFF =
-  "🧪 Trong bản demo, “quên tôi” bị tắt để không xoá nhân vật mẫu. Trong group thật, lệnh này xoá dữ liệu của bạn. (Off in the demo; in a real chat it erases your data.)";
-export const VOICE_FALLBACK = "🙉 Mình nghe không rõ, bạn gõ chữ giúp nhé? (Couldn't hear that one, can you type it?)";
-export const DM_GROUP_ONLY = "Lệnh này dùng trong group nhé: “@elf dừng” / “@elf bật”. (Use this in the group.)";
+export const voiceFallback = (locale: Locale = "en") =>
+  locale === "vi" ? "🙉 Mình nghe không rõ, bạn gõ chữ giúp nhé?" : "🙉 Couldn't hear that one, can you type it?";
+
+// Private chats have no group, so no locale: English.
+export const DM_INTRO =
+  "👋 I'm GroupElf. I work in group chats: add me to your family group. Your Secret Santa result arrives here, privately.";
+export const DM_GROUP_ONLY = "Use this in the group chat: “@elf stop” / “@elf start”.";
 
 // Secret Santa (inbound-first, docs/07 §3). The group only learns that a draw
 // happened; each person asks for their own result in a private chat.
-export function santaDrawnNotice(count: number, budget?: string): string {
-  const b = budget ? `, ngân sách ${budget}` : "";
-  const bEn = budget ? `, budget ${budget}` : "";
-  return `🎅 Đã bốc thăm Secret Santa cho ${count} người${b}! Nhắn riêng cho mình chữ “santa” để xem bạn tặng ai. (Drawn for ${count}${bEn}! DM me “santa” to see who you got.)`;
+export function santaDrawnNotice(count: number, budget?: string, locale: Locale = "en"): string {
+  if (locale === "vi")
+    return `🎅 Đã bốc thăm Secret Santa cho ${count} người${budget ? `, ngân sách ${budget}` : ""}! Nhắn riêng cho mình chữ “santa” để xem bạn tặng ai.`;
+  return `🎅 Secret Santa drawn for ${count} people${budget ? `, budget ${budget}` : ""}! DM me “santa” to see who you got.`;
 }
-export const SANTA_NONE =
-  "🎅 Bạn chưa có Secret Santa nào. Trong group, nói “@elf secret santa” để bốc thăm. (No Secret Santa for you yet.)";
+export const SANTA_NONE = "🎅 No Secret Santa for you yet. In the group, say “@elf secret santa” to draw names.";
 
 /** The private DM answer to "santa": one line per group the person plays in. */
 export function santaRevealText(
@@ -54,7 +74,7 @@ export function santaRevealText(
   const base = appUrl.replace(/\/+$/, "");
   const lines = reveals.map(
     (r) =>
-      `🎅 ${r.groupName}: bạn là Secret Santa của ${r.receiver}${r.budget ? ` (ngân sách ${r.budget})` : ""}. You're Secret Santa for ${r.receiver}. ${base}/santa/${r.revealToken}`,
+      `🎅 ${r.groupName}: you're Secret Santa for ${r.receiver}${r.budget ? ` (budget ${r.budget})` : ""}. ${base}/santa/${r.revealToken}`,
   );
-  return `${lines.join("\n")}\n🤫 Giữ bí mật nhé! (Keep it secret!)`;
+  return `${lines.join("\n")}\n🤫 Keep it secret!`;
 }

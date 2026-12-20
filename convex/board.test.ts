@@ -262,7 +262,7 @@ test("demo.seed builds /g/demo once, with no phone-like data", async () => {
   expect(await t.mutation(internal.demo.seed, {})).toEqual({ shareToken: "demo", created: true });
   expect(await t.mutation(internal.demo.seed, {})).toEqual({ shareToken: "demo", created: false });
   const g = (await t.query(api.board.getGroup, { shareToken: "demo" }))!;
-  expect(g).toMatchObject({ isDemo: true, name: "Nguyen Family 🎄" });
+  expect(g).toMatchObject({ isDemo: true, name: "Carter Family 🎄", currency: "USD", locale: "en" });
   expect(g.members).toHaveLength(5);
   const cols = (await t.query(api.board.wishlists, { shareToken: "demo" }))!;
   expect(cols.flatMap((c) => c.items)).toHaveLength(4);

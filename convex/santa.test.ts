@@ -55,7 +55,7 @@ describe("santa.createRound", () => {
   test("everyone in the chat draws someone else; tokens are unique; the group hears no names", async () => {
     const t = newT();
     const f = await family(t);
-    const res = await draw(t, f, { budgetText: "500k" });
+    const res = await draw(t, f, { budgetText: "$50" });
     expect(res.ok).toBe(true);
 
     const { round, pairs } = await t.run(async (ctx) => {
@@ -63,7 +63,7 @@ describe("santa.createRound", () => {
       const pairs = await ctx.db.query("santaAssignments").collect();
       return { round, pairs };
     });
-    expect(round).toMatchObject({ status: "drawn", budgetMinor: 500_000 });
+    expect(round).toMatchObject({ status: "drawn", budgetMinor: 5_000 });
     expect(round.participantIds).toHaveLength(4);
     expect(pairs).toHaveLength(4);
     expect(pairs.every((p) => p.giverId !== p.receiverId)).toBe(true);
@@ -147,7 +147,7 @@ describe("DM “santa” (inbound-first reveal)", () => {
   test("each phone gets only its own receiver, privately, with its reveal link", async () => {
     const t = newT();
     const f = await family(t);
-    await draw(t, f, { budgetText: "500k" });
+    await draw(t, f, { budgetText: "$50" });
     const pairs = await t.run(async (ctx) => await ctx.db.query("santaAssignments").collect());
 
     for (const [i, phone] of PHONES.entries()) {
@@ -168,8 +168,8 @@ describe("DM “santa” (inbound-first reveal)", () => {
   test("no round yet, or a stranger → a plain 'no Secret Santa' answer", async () => {
     const t = newT();
     await family(t);
-    expect((await dmSanta(t, PHONES[0])).text).toContain("chưa có Secret Santa");
-    expect((await dmSanta(t, "+84999999999", "@elf santa")).text).toContain("chưa có Secret Santa");
+    expect((await dmSanta(t, PHONES[0])).text).toContain("No Secret Santa");
+    expect((await dmSanta(t, "+84999999999", "@elf santa")).text).toContain("No Secret Santa");
   });
 
   test("a cancelled round's links stop working", async () => {

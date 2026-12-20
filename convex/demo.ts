@@ -1,5 +1,5 @@
 // Demo helpers (docs/02 §7): internal only, for the live demo and judges.
-// Run: npx convex run demo:forcePriceCheck '{"itemId":"...","fakePriceMinor":990000}'
+// Run: npx convex run demo:forcePriceCheck '{"itemId":"...","fakePriceMinor":3999}'
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -29,7 +29,7 @@ const DEMO_TOKEN = "demo";
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Creates the "Nguyen Family 🎄" demo group behind /g/demo (docs/02 §7):
+ * Creates the "Carter Family 🎄" demo group behind /g/demo (docs/02 §7):
  * 5 members, 4 wishes (one with a price history), 3 expenses, 1 event.
  * Idempotent: an existing demo group is left as it is.
  * Run: npx convex run demo:seed
@@ -50,20 +50,20 @@ async function seedDemo(ctx: MutationCtx): Promise<{ shareToken: string; created
   const now = Date.now();
   const groupId = await ctx.db.insert("groups", {
     photonSpaceId: "demo",
-    name: "Nguyen Family 🎄",
-    currency: "VND",
-    minorDigits: 0,
+    name: "Carter Family 🎄",
+    currency: "USD",
+    minorDigits: 2,
     shareToken: DEMO_TOKEN,
-    locale: "vi",
+    locale: "en",
     channel: "web",
-    timezone: "Asia/Ho_Chi_Minh",
+    timezone: "America/New_York",
     paused: false,
     quietStartHour: 22,
     quietEndHour: 8,
     isDemo: true,
     createdAt: now,
   });
-  const names: Array<[string, string[]]> = [["Linh", []], ["Minh", []], ["Mẹ", ["mom"]], ["Bố", ["dad"]], ["Bà ngoại", ["grandma"]]];
+  const names: Array<[string, string[]]> = [["Emma", []], ["Leo", []], ["Mom", ["mum", "mother"]], ["Dad", ["father"]], ["Grandma", ["granny", "nana"]]];
   const ids: Id<"members">[] = [];
   for (const [i, [displayName, aliases]] of names.entries()) {
     ids.push(
@@ -78,50 +78,50 @@ async function seedDemo(ctx: MutationCtx): Promise<{ shareToken: string; created
       }),
     );
   }
-  const [linh, minh, me, bo, ba] = ids;
+  const [emma, leo, mom, dad, grandma] = ids;
   const wish = (forMemberId: Id<"members">, title: string, extra: Partial<Doc<"wishlistItems">> = {}) =>
-    ctx.db.insert("wishlistItems", { groupId, forMemberId, addedByMemberId: linh, title, status: "open", createdAt: now - 3 * DAY, ...extra });
+    ctx.db.insert("wishlistItems", { groupId, forMemberId, addedByMemberId: emma, title, status: "open", createdAt: now - 3 * DAY, ...extra });
 
-  const scarf = await wish(me, "Khăn len đỏ", { notes: "màu đỏ đô", budgetMinor: 500_000, url: "https://example.com/khan-len-do", priceMinor: 459_000, inStock: true });
-  await wish(me, "Nồi chiên không dầu", { status: "claimed", claimedByMemberId: minh, budgetMinor: 1_500_000 });
-  await wish(bo, "Sách “Nhà giả kim”", { addedByMemberId: minh, notes: "bìa cứng" });
-  await wish(ba, "Máy massage cổ", { budgetMinor: 800_000 });
+  const scarf = await wish(mom, "Red wool scarf", { notes: "deep red", budgetMinor: 6_000, url: "https://example.com/red-wool-scarf", priceMinor: 4_590, inStock: true });
+  await wish(mom, "Air fryer", { status: "claimed", claimedByMemberId: leo, budgetMinor: 12_000 });
+  await wish(dad, "“The Alchemist” book", { addedByMemberId: leo, notes: "hardcover" });
+  await wish(grandma, "Neck massager", { budgetMinor: 8_000 });
 
   const watchId = await ctx.db.insert("priceWatches", {
     itemId: scarf,
-    url: "https://example.com/khan-len-do",
-    lastPriceMinor: 459_000,
-    lowestPriceMinor: 459_000,
+    url: "https://example.com/red-wool-scarf",
+    lastPriceMinor: 4_590,
+    lowestPriceMinor: 4_590,
     lastCheckedAt: now - DAY,
     lastInStock: true,
     active: true, // the cron skips demo groups; demo.forcePriceCheck simulates drops
   });
-  for (const [daysAgo, priceMinor] of [[3, 560_000], [2, 560_000], [1.5, 520_000], [1, 459_000]] as const) {
+  for (const [daysAgo, priceMinor] of [[3, 5_600], [2, 5_600], [1.5, 5_200], [1, 4_590]] as const) {
     await ctx.db.insert("priceSnapshots", { watchId, priceMinor, inStock: true, checkedAt: now - daysAgo * DAY, source: "simulated" });
   }
 
   const spend = (paidByMemberId: Id<"members">, amountMinor: number, description: string, daysAgo: number) =>
-    ctx.db.insert("expenses", { groupId, paidByMemberId, amountMinor, description, splitAmong: [linh, minh, me, bo], deleted: false, createdAt: now - daysAgo * DAY });
-  await spend(linh, 1_200_000, "Cây thông Noel", 4);
-  await spend(minh, 340_000, "Đèn trang trí", 3);
-  await spend(bo, 2_000_000, "Đặt bàn nhà hàng", 1);
+    ctx.db.insert("expenses", { groupId, paidByMemberId, amountMinor, description, splitAmong: [emma, leo, mom, dad], deleted: false, createdAt: now - daysAgo * DAY });
+  await spend(emma, 8_900, "Christmas tree", 4);
+  await spend(leo, 3_450, "String lights", 3);
+  await spend(dad, 16_000, "Restaurant booking", 1);
 
-  // Facts for "@elf ideas for Linh under 500k" (suggestGifts): likes steer the
+  // Facts for "@elf ideas for Emma under $40" (suggestGifts): likes steer the
   // search, the allergy removes wool items.
   const facts: Array<[number, string]> = [
-    [0, "thích nghe nhạc và đọc sách (likes music and books)"],
-    [0, "dị ứng len (allergic to wool)"],
-    [2, "thích trồng cây (likes gardening)"],
+    [0, "likes music and books"],
+    [0, "allergic to wool"],
+    [2, "likes gardening"],
   ];
   for (const [who, fact] of facts) await ctx.db.insert("memories", { groupId, aboutMemberId: ids[who], fact, createdAt: now - 3 * DAY });
-  await ctx.db.insert("events", { groupId, title: "Tiệc Giáng sinh nhà Bà ngoại", startsAt: now + 4 * DAY, location: "Nhà Bà ngoại", createdAt: now - DAY });
+  await ctx.db.insert("events", { groupId, title: "Christmas dinner at Grandma's", startsAt: now + 4 * DAY, location: "Grandma's house", createdAt: now - DAY });
 
   const feed: Array<[string, string, number]> = [
-    ["🎁", "Linh added “Khăn len đỏ” to Mẹ's wishlist", 3],
-    ["💸", "Linh paid 1.200.000 ₫ for Cây thông Noel", 4],
+    ["🎁", "Emma added “Red wool scarf” to Mom's wishlist", 3],
+    ["💸", "Emma paid $89.00 for Christmas tree", 4],
     ["🤫", "A gift was claimed", 2],
-    ["📉", "Khăn len đỏ for Mẹ dropped to 459.000 ₫ (was 520.000 ₫) (simulated price drop)", 1],
-    ["📅", "Tiệc Giáng sinh nhà Bà ngoại added", 1],
+    ["📉", "Red wool scarf for Mom dropped to $45.90 (was $52.00) (simulated price drop)", 1],
+    ["📅", "Christmas dinner at Grandma's added", 1],
   ];
   for (const [icon, text, daysAgo] of feed) await ctx.db.insert("activity", { groupId, icon, text, createdAt: now - daysAgo * DAY });
   return { shareToken: DEMO_TOKEN, created: true };

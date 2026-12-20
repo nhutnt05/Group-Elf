@@ -1,5 +1,18 @@
 import { describe, expect, test, vi } from "vitest";
-import { avoidTerms, conflicts, findIdeas, ideasText, likeTerms, MAX_SCRAPES, searchQueries } from "./gifts";
+import {
+  avoidTerms,
+  conflicts,
+  findIdeas,
+  findIdeasInShops,
+  ideasText,
+  interleave,
+  likeTerms,
+  MAX_SCRAPES,
+  productScore,
+  readListing,
+  searchQueries,
+  SHOP_SEARCH,
+} from "./gifts";
 import type { ScrapeResult } from "./product";
 
 const page = (title: string, priceMinor?: number, extra: { inStock?: boolean } = {}): ScrapeResult => ({
@@ -34,9 +47,12 @@ describe("facts", () => {
 
 describe("searchQueries", () => {
   test("hint first, then likes, at most 2; generic when nothing is known", () => {
-    expect(searchQueries({ hint: "headphones", likes: ["music", "books"], locale: "en" })).toEqual(["buy headphones gift", "buy music gift"]);
-    expect(searchQueries({ likes: ["đọc sách"], locale: "vi" })).toEqual(["mua đọc sách quà tặng giá tốt"]);
-    expect(searchQueries({ likes: [], locale: "en" })).toEqual(["buy gift gift"]);
+    expect(searchQueries({ hint: "headphones", likes: ["music", "books"], locale: "en", budgetText: "$40" })).toEqual([
+      "headphones gift under $40",
+      "music gift under $40",
+    ]);
+    expect(searchQueries({ likes: ["đọc sách"], locale: "vi", budgetText: "dưới 500k" })).toEqual(["đọc sách giá dưới 500k"]);
+    expect(searchQueries({ likes: [], locale: "en" })).toEqual(["gift"]);
   });
 });
 
@@ -78,10 +94,34 @@ describe("findIdeas", () => {
     expect(ideas).toHaveLength(1);
   });
 
+  test("sites that can't be priced (Shopee, Facebook…) are never scraped", async () => {
+    const scrape = vi.fn(async () => page("Ok", 10));
+    await findIdeas({
+      hits: [{ url: "https://shopee.vn/x" }, { url: "https://s.shopee.vn/abc" }, { url: "https://www.facebook.com/p" }, { url: "not a url" }],
+      avoid: [],
+      scrape,
+      browser: scrape,
+    });
+    expect(scrape).not.toHaveBeenCalled();
+  });
+
   test("a search title that already names an allergy is never scraped", async () => {
     const scrape = vi.fn(async () => page("Ok", 10));
     await findIdeas({ hits: [{ url: "https://shop.test/a", title: "Wool scarf" }], avoid: ["wool"], scrape, browser: scrape });
     expect(scrape).not.toHaveBeenCalled();
+  });
+});
+
+describe("productScore (shapes seen live 2026-12-20)", () => {
+  test("skips home pages, Google redirects and articles; prefers product pages", () => {
+    expect(productScore("https://quatructuyen.vn/")).toBe(0);
+    expect(productScore("https://www.google.com/goto?url=abc")).toBe(0);
+    expect(productScore("https://lifestyle.zingnews.vn/23-mon-qua-danh-cho-nguoi-dam-me-am-nhac-post1384925.html")).toBe(0);
+    expect(productScore("https://goodwillks.org/vi/newsroom/holiday-gift-guide-readers-edition/")).toBe(0);
+    const product = productScore("https://hdradio.vn/dan-nghe-nhac-yamaha-gt66.html?srsltid=x");
+    const listing = productScore("https://quatangthuonghieu.vn/qua-tang-cong-nghe/");
+    expect(product).toBeGreaterThan(listing);
+    expect(listing).toBeGreaterThan(0);
   });
 });
 
@@ -102,5 +142,64 @@ describe("ideasText", () => {
     expect(text).toContain("(tiki.vn)");
     expect(text).toContain("2. Sách — 89.000");
     expect(text).toContain("@elf thêm 2");
+  });
+});
+
+describe("shop search pages (Tiki shape seen live 2026-12-20)", () => {
+  const raw = {
+    products: [
+      { title: "Tai nghe Bluetooth Shokz", price: "6.490.000 ₫", url: "https://tiki.vn/tai-nghe-shokz-p1.html" },
+      { title: "Tai Nghe Bluetooth Hoco EQ2", price: "359.000 ₫", url: "/tai-nghe-hoco-eq2-p2.html", imageUrl: "https://salt.tikicdn.com/a.jpg" },
+      { title: "Phishing", price: "10.000 ₫", url: "https://evil.test/tiki.vn" },
+      { title: "Khăn len cổ lọ", price: "150.000 ₫", url: "https://tiki.vn/khan-len-p3.html" },
+      { title: "No price", price: "Liên hệ", url: "https://tiki.vn/x-p4.html" },
+    ],
+  };
+
+  test("readListing: prices via lib/money, relative links resolved, other hosts dropped", () => {
+    const items = readListing(raw, "tiki.vn", "VND", 0, "firecrawl");
+    expect(items.map((i) => [i.title, i.priceMinor, i.url])).toEqual([
+      ["Tai nghe Bluetooth Shokz", 6_490_000, "https://tiki.vn/tai-nghe-shokz-p1.html"],
+      ["Tai Nghe Bluetooth Hoco EQ2", 359_000, "https://tiki.vn/tai-nghe-hoco-eq2-p2.html"],
+      ["Khăn len cổ lọ", 150_000, "https://tiki.vn/khan-len-p3.html"],
+      ["No price", undefined, "https://tiki.vn/x-p4.html"],
+    ]);
+    expect(readListing(null, "tiki.vn", "VND", 0, "firecrawl")).toEqual([]);
+    expect(SHOP_SEARCH.VND.url("đọc sách")).toBe("https://tiki.vn/search?q=%C4%91%E1%BB%8Dc%20s%C3%A1ch");
+    expect(SHOP_SEARCH.USD.url("books")).toBe("https://www.ebay.com/sch/i.html?_nkw=books%20gift&LH_BIN=1&LH_ItemCondition=1000");
+    expect(readListing({ products: [{ title: "Vinyl", price: "$19.99", url: "https://www.ebay.com/itm/1" }] }, "ebay.com", "USD", 2, "firecrawl")[0]).toMatchObject({ priceMinor: 1_999 });
+  });
+
+  test("interleave mixes the searches", () => {
+    expect(interleave<number | string>([[1, 2, 3], ["a"], [10, 20]])).toEqual([1, "a", 10, 2, 20, 3]);
+  });
+
+  test("findIdeasInShops: budget, allergy, mix of searches; Anchor only when Firecrawl fails", async () => {
+    const books = { products: [{ title: "Sách Nhà giả kim", price: "89.000 ₫", url: "https://tiki.vn/nha-gia-kim.html" }] };
+    const read = vi.fn(async (url: string) =>
+      url.includes("sach")
+        ? ({ ok: false, reason: "timeout", configured: true } as const)
+        : { ok: true as const, source: "firecrawl" as const, items: readListing(raw, "tiki.vn", "VND", 0, "firecrawl") },
+    );
+    const readWithBrowser = vi.fn(async () => ({ ok: true as const, source: "anchor" as const, items: readListing(books, "tiki.vn", "VND", 0, "anchor") }));
+    const { ideas, configured } = await findIdeasInShops({
+      urls: ["https://tiki.vn/search?q=tai+nghe", "https://tiki.vn/search?q=sach"],
+      budgetMinor: 500_000,
+      avoid: ["len"],
+      read,
+      readWithBrowser,
+    });
+    expect(configured).toBe(true);
+    expect(readWithBrowser).toHaveBeenCalledTimes(1);
+    expect(ideas.map((i) => [i.title, i.priceMinor, i.source])).toEqual([
+      // interleaved: Shokz (over budget) is skipped, then the first book, then Hoco
+      ["Sách Nhà giả kim", 89_000, "anchor"],
+      ["Tai Nghe Bluetooth Hoco EQ2", 359_000, "firecrawl"],
+    ]);
+  });
+
+  test("no keys → not configured", async () => {
+    const off = async () => ({ ok: false as const, reason: "not set", configured: false });
+    expect((await findIdeasInShops({ urls: ["https://tiki.vn/search?q=x"], avoid: [], read: off, readWithBrowser: off })).configured).toBe(false);
   });
 });

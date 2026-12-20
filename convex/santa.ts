@@ -114,7 +114,7 @@ export const createRound = internalMutation({
       await enqueue(ctx, {
         group,
         target: { kind: "space", spaceId: group.photonSpaceId },
-        text: santaDrawnNotice(players.length, budget),
+        text: santaDrawnNotice(players.length, budget, group.locale),
         kind: "system",
         dedupeKey: `santa:${roundId}`,
       });

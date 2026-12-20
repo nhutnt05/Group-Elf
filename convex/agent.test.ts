@@ -36,13 +36,15 @@ async function say(t: T, phone: string, text: string) {
   });
 }
 
-/** Group with Linh (speaker), Minh, Mom; returns ids by name. */
+/** Vietnamese group with Linh (speaker), Minh, Mom; returns ids by name. */
 async function family(t: T) {
   await say(t, "+84900000001", "hi");
   await say(t, "+84900000002", "hi");
   await say(t, "+84900000003", "hi");
   return await t.run(async (ctx) => {
     const group = (await ctx.db.query("groups").first())!;
+    // These cases exercise a Vietnamese family (VND, "1tr2", ICT); new groups default to en/USD.
+    await ctx.db.patch("groups", group._id, { currency: "VND", minorDigits: 0, locale: "vi", timezone: "Asia/Ho_Chi_Minh" });
     const members = await ctx.db.query("members").collect();
     const names = ["Linh", "Minh", "Mom"];
     for (const [i, m] of members.entries()) await ctx.db.patch("members", m._id, { displayName: names[i], aliases: i === 2 ? ["mẹ"] : [] });

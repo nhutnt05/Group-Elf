@@ -8,7 +8,11 @@ import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { modules } from "./test.setup";
 import { open, senderHash } from "./lib/crypto";
-import { FORGOT_NOTICE, PAUSED_NOTICE, RESUMED_NOTICE } from "./lib/notices";
+import { forgotNotice, pausedNotice, resumedNotice } from "./lib/notices";
+
+const PAUSED_NOTICE = pausedNotice("en");
+const RESUMED_NOTICE = resumedNotice("en");
+const FORGOT_NOTICE = forgotNotice("en");
 import { computeBalances, settleUp } from "./lib/settle";
 import { spectrumSignature } from "./lib/spectrumSignature";
 import { MAX_ATTEMPTS } from "./outbox";
@@ -111,7 +115,7 @@ describe("ingest — first message", () => {
     expect(await say(t, PHONES[0], "hi all")).toEqual({ status: "queued" });
 
     const group = await onlyGroup(t);
-    expect(group).toMatchObject({ currency: "VND", minorDigits: 0, locale: "vi", timezone: "Asia/Ho_Chi_Minh", paused: false });
+    expect(group).toMatchObject({ currency: "USD", minorDigits: 2, locale: "en", timezone: "America/New_York", paused: false });
     expect(group.shareToken).toMatch(/^[A-Za-z0-9_-]{24,}$/);
     expect(group.welcomedAt).toBeTypeOf("number");
 
@@ -386,7 +390,9 @@ describe("quiet hours", () => {
   async function groupAt23(t: T) {
     vi.setSystemTime(new Date("2026-12-19T16:00:00Z")); // 23:00 ICT
     await say(t, PHONES[0], "hi");
-    return await onlyGroup(t);
+    const group = await onlyGroup(t);
+    await t.run(async (ctx) => await ctx.db.patch("groups", group._id, { timezone: "Asia/Ho_Chi_Minh" }));
+    return { ...group, timezone: "Asia/Ho_Chi_Minh" };
   }
 
   test("a proactive message at 23:00 ICT waits until 08:00", async () => {

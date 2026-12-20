@@ -8,7 +8,7 @@ Stack: Vite + React + TypeScript + Tailwind + `convex/react`. Mobile-first (peop
 | `/` | Public | Landing: hero "Your group chat, organized ✨" + **one-line pitch with a measured number**; primary button **"▶ Watch the 27 s demo"** (muted autoplay `<video>` with captions, poster image); **"Try it now"** split view: fake group chat (3 demo members, text + hold-to-record voice) on the left, live `/g/demo` board on the right; "Add GroupElf to your iMessage group" steps; privacy summary; partner logos row with "how we use it" tooltips. A persistent **"Watch demo"** button in the header on every page |
 | `/g/:shareToken` | Anyone with link | The board (tabs below) |
 | `/g/:shareToken?me=:memberId` | Member | Same board, surprise-protected for that member ("I am…" picker stored in localStorage, try/catch) |
-| `/santa/:revealToken` | One person | "You are Secret Santa for **Linh** 🎁 · budget 500,000₫" + snow animation |
+| `/santa/:revealToken` | One person | "You are Secret Santa for **Emma** 🎁 · budget $50.00" + snow animation |
 | `/g/demo` | Public | The demo group board (reset hourly by cron; banner "Demo — resets every hour") |
 | `/admin/:shareToken` | WorkOS-authenticated admin | Rename group, currency, remove items/expenses, memories list, connect Calendar (Composio) |
 

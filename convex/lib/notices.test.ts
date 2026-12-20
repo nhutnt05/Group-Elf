@@ -10,8 +10,12 @@ describe("notices", () => {
   test("welcome carries the board link and the commands (docs/02 §4.1)", () => {
     const text = welcomeNotice("https://elf.app/g/tok");
     expect(text).toContain("https://elf.app/g/tok");
-    expect(text).toContain("@elf dừng");
-    expect(text).toContain("forget me");
+    expect(text).toContain("@elf stop");
+    expect(text).toContain("@elf forget me");
+    expect(text).not.toMatch(/dừng|Chào/); // English groups get English only
+    const vi = welcomeNotice("https://elf.app/g/tok", "vi");
+    expect(vi).toContain("https://elf.app/g/tok");
+    expect(vi).toContain("@elf dừng");
   });
 
   test("privacy notice has the link only when given", () => {

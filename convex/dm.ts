@@ -6,7 +6,7 @@ import { v } from "convex/values";
 import { env, internalMutation } from "./_generated/server";
 import { DEFAULT_APP_URL } from "./groups";
 import { forgetMember } from "./members";
-import { DM_GROUP_ONLY, DM_INTRO, FORGOT_NOTICE, privacyNotice, SANTA_NONE, santaRevealText } from "./lib/notices";
+import { DM_GROUP_ONLY, DM_INTRO, forgotNotice, privacyNotice, SANTA_NONE, santaRevealText } from "./lib/notices";
 import { isSantaRequest, parseCommand } from "./lib/text";
 import { revealsForSender } from "./santa";
 import { enqueue } from "./outbox";
@@ -52,7 +52,7 @@ export const ingest = internalMutation({
           .withIndex("by_sender", (q) => q.eq("senderHash", args.senderHash))
           .collect();
         for (const m of memberships) await forgetMember(ctx, m._id);
-        await reply(FORGOT_NOTICE);
+        await reply(forgotNotice());
         return { status: "command" as const };
       }
       case "privacy":
