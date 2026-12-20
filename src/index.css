@@ -102,37 +102,10 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
-  /* An emoji as a die-cut sticker: white outline, soft drop shadow. */
-  .sticker,
-  .sticker-sm {
-    display: inline-flex;
-    line-height: 1;
-    filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
-      drop-shadow(0 6px 6px rgb(23 19 15 / 0.28));
-  }
-  .sticker-sm {
-    filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)
-      drop-shadow(0 2px 2px rgb(23 19 15 / 0.3));
-  }
-  /* Faint dot grid on the dark cards. */
-  .dots {
-    background-image: radial-gradient(rgb(255 248 238 / 0.09) 1.2px, transparent 1.2px);
-    background-size: 22px 22px;
-  }
-  /* The ribbon under the hero: one slow loop, still for reduced motion. */
-  .marquee {
-    animation: marquee 38s linear infinite;
-  }
-  @keyframes marquee {
-    to {
-      transform: translateX(-50%);
-    }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-glow,
-  .marquee {
+  .animate-glow {
     animation: none;
   }
 }

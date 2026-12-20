@@ -40,7 +40,7 @@ export function BoardHeader({
           {!embedded && <WatchDemo />}
         </div>
       </div>
-      <Title className={`mt-4 font-display font-bold leading-[1.05] tracking-[-0.03em] text-ink ${embedded ? "text-2xl" : "text-[2.25rem] sm:text-6xl"}`}>{name}</Title>
+      <Title className={`mt-4 font-display font-semibold leading-[1.05] tracking-[-0.03em] text-ink ${embedded ? "text-2xl" : "text-[2.25rem] sm:text-6xl"}`}>{name}</Title>
       {paused && (
         <p className="mt-2 text-sm text-holly">GroupElf is paused in this chat. Say “@elf start” to wake it.</p>
       )}

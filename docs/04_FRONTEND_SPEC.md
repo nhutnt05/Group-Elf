@@ -21,7 +21,7 @@ Stack: Vite + React + TypeScript + Tailwind + `convex/react`. Mobile-first (peop
 - **Activity:** real-time feed; new items slide in with a subtle highlight (this is the demo "wow": phone sends → board animates).
 
 ## 3. Design
-- Light and festive (Dec 2026 redesign): warm canvas `#FFF8EE`, white surfaces, ink `#17130F` text and 2–3px ink outlines with hard offset shadows on hero cards and buttons; spruce `#0E3B2E` hero/privacy cards, gold `#FFC83D` accent, holly `#E11D48`, pine `#15803D`, iMessage blue `#0A84FF` in the try-it chat. Fonts: Bricolage Grotesque (display) + Inter (body), via Google Fonts in `index.html`. Light theme is forced (`forcedTheme="light"`); the Wrapped card keeps its own dark overlay.
+- Light and festive (Dec 2026 redesign): warm canvas `#FFF8EE`, white surfaces, ink `#17130F` text, thin `#EADCC6` borders and soft shadows; holly `#E11D48` primary buttons; the product's own motifs carry the look (iMessage bubbles, hanging gift tags for the measured numbers), spruce `#0E3B2E` headings on a mint privacy panel, pine `#15803D`, iMessage blue `#0A84FF` in the try-it chat. Fonts: Fredoka (display, weight 600) + Inter (body), via Google Fonts in `index.html`. Light theme is forced (`forcedTheme="light"`); the Wrapped card keeps its own dark overlay.
 - Snow particle layer is **off by default**, toggle in header (respect `prefers-reduced-motion`).
 - Empty states with one-line instructions ("Say *@elf Mom wants…* in your chat").
 - Numbers formatted with `Intl.NumberFormat` per group currency/locale. Never float math in UI except display.

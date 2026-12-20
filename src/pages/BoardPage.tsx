@@ -204,14 +204,14 @@ function MoneyBody({ balances, fresh }: { balances: NonNullable<Q<"balances">>; 
       <div className="space-y-8">
         <TotalSpent totalMinor={balances.totalMinor} count={balances.expenses.length} />
         <section aria-labelledby="h-settle">
-          <h2 id="h-settle" className="mb-3 font-display text-xl font-bold tracking-tight">
+          <h2 id="h-settle" className="mb-3 font-display text-xl font-semibold tracking-tight">
             Settle up
           </h2>
           <SettleUpList transfers={balances.transfers} />
         </section>
         {balances.nets.length > 0 && (
           <section aria-labelledby="h-nets">
-            <h2 id="h-nets" className="mb-3 font-display text-xl font-bold tracking-tight">
+            <h2 id="h-nets" className="mb-3 font-display text-xl font-semibold tracking-tight">
               Who's up, who's down
             </h2>
             <BalanceBars nets={balances.nets} />
@@ -219,7 +219,7 @@ function MoneyBody({ balances, fresh }: { balances: NonNullable<Q<"balances">>; 
         )}
       </div>
       <section aria-labelledby="h-exp">
-        <h2 id="h-exp" className="mb-1 font-display text-xl font-bold tracking-tight">
+        <h2 id="h-exp" className="mb-1 font-display text-xl font-semibold tracking-tight">
           Expenses
         </h2>
         <p className="mb-3 text-xs text-sub">
@@ -236,7 +236,7 @@ function TotalSpent({ totalMinor, count }: { totalMinor: number; count: number }
   return (
     <div>
       <p className="text-sm text-sub">Spent together</p>
-      <p className="tabular font-display text-5xl font-bold tracking-[-0.03em]">{formatAmount(totalMinor, ctx.currency, ctx.locale)}</p>
+      <p className="tabular font-display text-5xl font-semibold tracking-[-0.03em]">{formatAmount(totalMinor, ctx.currency, ctx.locale)}</p>
       <p className="text-sm text-sub">
         across {count} {count === 1 ? "expense" : "expenses"}
       </p>
@@ -292,7 +292,7 @@ function BadLink() {
         <p aria-hidden className="text-4xl">
           🧝
         </p>
-        <h1 className="mt-4 font-display text-2xl font-bold">This board link doesn't open a board</h1>
+        <h1 className="mt-4 font-display text-2xl font-semibold">This board link doesn't open a board</h1>
         <p className="mt-2 text-sub">Copy the link again from the GroupElf welcome message in your chat.</p>
         <a href="/" className="mt-6 inline-block text-sm font-medium text-ink underline underline-offset-4">
           What is GroupElf?

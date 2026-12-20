@@ -19,7 +19,7 @@ export function WishlistColumn({
   const mine = me === member.id;
   return (
     <section aria-labelledby={`col-${member.id}`} className={fluid ? "min-w-0" : "w-full shrink-0 snap-start sm:w-72"}>
-      <h2 id={`col-${member.id}`} className="flex items-baseline justify-between gap-2 border-b border-line pb-2 font-display text-xl font-bold tracking-tight text-ink">
+      <h2 id={`col-${member.id}`} className="flex items-baseline justify-between gap-2 border-b border-line pb-2 font-display text-xl font-semibold tracking-tight text-ink">
         <span>{mine ? `${member.displayName} (you)` : member.displayName}</span>
         <span className="tabular text-sm font-normal text-sub">
           {items.length} {items.length === 1 ? "wish" : "wishes"}

@@ -31,7 +31,7 @@ export function SantaPage({ revealToken }: { revealToken: string }) {
       ) : (
         <div className="max-w-md">
           <p className="text-sub">{r.groupName} Secret Santa</p>
-          <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-[-0.03em] sm:text-5xl">
+          <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-5xl">
             You're Secret Santa for
             <span className="mt-2 block text-5xl text-holly sm:text-6xl">{r.receiver} 🎁</span>
           </h1>
