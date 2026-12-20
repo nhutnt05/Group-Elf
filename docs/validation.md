@@ -27,6 +27,7 @@ and whether every amount it passed is copied from the message.
 | Run | Date | Result |
 |---|---|---|
 | **Full eval, `mastra/anthropic/claude-haiku-5.5` (the live model since 2026-12-20)** | 2026-12-20 | **38 / 38 right tool (100%), 36 / 38 right arguments (94.7%), 0 invented amounts, 0 model errors.** The 2 argument misses (vi07, vi08) translated the person's name ("mẹ" → "Mom", "Bố" → "Dad"); the tool still resolves both through member aliases. |
+| 40-case eval (adds 2 `getWishlist` cases), Haiku 5.5, after the changes below | 2026-12-20 | **Incomplete.** 23 cases ran: 23 / 23 right tool, 22 / 23 right arguments (vi08 again), 0 invented amounts. Then `402` again for the other 17, including both new `getWishlist` cases, so that tool has **no model result yet**. |
 | Full eval, `mastra/anthropic/claude-opus-5.5` | 2026-12-20 | **Incomplete.** The first 29 cases (en01–en15, vi01–vi14) ran: **29 / 29 right tool, 29 / 29 right arguments, 0 invented amounts.** After that the Mastra gateway returned `402 organization_budget_insufficient` for every call, so the last 9 cases (vi15, en16–en19, vi16–vi19: Secret Santa, Wrapped, gift ideas) have no result. |
 | Same 38 cases on `mastra/anthropic/claude-sonnet-5.5` | 2026-12-20 | **No result.** Every call got `402`: the remaining budget covers Haiku calls but not Sonnet or Opus. |
 | Single case en01 | 2026-12-19 | Right tool, right arguments, money quoted |
@@ -62,8 +63,11 @@ explained yet. One real run of each kind is in `docs/proof/run-trace.json`.
 
 Found while measuring: an expense "split with everyone" is split among the 4 people in
 the chat (Grandma is on the board but not in the chat), and the model's reply then
-doubts the split ("the group has 5 members, so the split may be off"). The amounts are
-right; the wording is confusing.
+doubted the split ("the group has 5 members, so the split may be off"). The amounts were
+right. Fixed in code: the tool result now names who shares it and says Grandma is not in
+the chat (unit-tested); a live reply with the new wording has not been recorded yet
+because the gateway budget ran out. "What's on Mom's wishlist?" had no tool; `getWishlist`
+now exists (unit-tested, no live run yet).
 
 ## 4. Features tried live (dev deployment, web channel)
 
@@ -93,3 +97,22 @@ right; the wording is confusing.
 - **Model**: the live agent runs on Haiku 5.5 because the gateway budget could not cover Opus 5.5 calls.
 - **Env vars in Node actions**: on dev, `"use node"` actions kept an old `AGENT_MODEL` after
   `npx convex env set`; the agent now reads it in a default-runtime mutation (docs/07 §6).
+
+## 6. Closing the gaps (needs the owner: an iPhone and the production secrets)
+
+Not done by the assistant on purpose: deploying production and moving secrets are the
+owner's call, and the iMessage checks need a real phone in a real group.
+
+1. **Gateway budget**: top up at projects.mastra.ai, then `npm run eval` (40 cases) and
+   send "@elf what's on Mom's wishlist?" and "@elf I paid $20 for paper, split with
+   everyone" in the web demo to record the two Day 5 changes live.
+2. **Production**: set every variable listed in `convex/convex.config.ts` on prod
+   (`npx convex env set --prod NAME`; use a new `SENDER_HASH_SECRET` for prod, and
+   `AGENT_MODEL` `mastra/anthropic/claude-haiku-5.5` unless the budget allows Opus), deploy
+   with the Vercel build (`npx convex deploy --cmd 'npm run build'`, docs/04 §Hosting),
+   set `PUBLIC_APP_URL` to the Vercel URL, then `npx convex run --prod demo:seed`.
+3. **iMessage**: point the Photon webhook at `https://<prod>.convex.site/photon/webhook`
+   and run the G1–G5 steps in docs/07 §4 (DM "hi", group "hello elf", a voice note,
+   "@elf secret santa" then DM "santa"). Write each result into docs/07 §5.
+4. Re-run the latency test on production and replace §3.
+

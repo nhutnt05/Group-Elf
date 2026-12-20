@@ -134,6 +134,32 @@ describe("claimItem → wishlist.claim", () => {
   });
 });
 
+describe("getWishlist → wishlist.forAgent", () => {
+  test("lists wishes with budget and price; never says what is claimed; removed items stay hidden", async () => {
+    const t = newT();
+    const f = await family(t);
+    await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.linh, forMember: "mẹ", title: "khăn len đỏ", budgetText: "500k" });
+    await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.linh, forMember: "Mom", title: "nồi chiên" });
+    await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.linh, forMember: "Mom", title: "old idea" });
+    await t.mutation(internal.wishlist.claim, { groupId: f.groupId, speakerId: f.minh, itemTitle: "nồi chiên", forMember: "Mom" });
+    await t.run(async (ctx) => {
+      const old = (await ctx.db.query("wishlistItems").collect()).find((i) => i.title === "old idea")!;
+      await ctx.db.patch("wishlistItems", old._id, { status: "removed" });
+    });
+
+    const r = await t.query(internal.wishlist.forAgent, { groupId: f.groupId, speakerId: f.mom, forMember: "me" });
+    expect(r.ok).toBe(true);
+    expect(r.message).toContain("Mom's wishlist: khăn len đỏ (budget 500.000");
+    expect(r.message).toContain("nồi chiên");
+    expect(r.message).not.toContain("old idea");
+    expect(r.message).not.toMatch(/Minh|claimed by|bought by|nồi chiên \(claimed/i);
+    expect(r.message).toContain("Never say whether anything is claimed");
+
+    expect((await t.query(internal.wishlist.forAgent, { groupId: f.groupId, speakerId: f.linh, forMember: "Minh" })).message).toBe("Minh's wishlist is empty.");
+    expect((await t.query(internal.wishlist.forAgent, { groupId: f.groupId, speakerId: f.linh, forMember: "Santa" })).ok).toBe(false);
+  });
+});
+
 describe("addExpense / getBalances / undoLastExpense", () => {
   test("parses 1tr2, splits among everyone in the chat, settles exactly", async () => {
     const t = newT();

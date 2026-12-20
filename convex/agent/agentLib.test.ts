@@ -42,7 +42,7 @@ describe("buildPrompt (docs/03 §1.2)", () => {
 
 describe("tool contracts (docs/03 §1.3)", () => {
   test("the P2.2 tools exist and accept strings only for money", () => {
-    expect(TOOL_NAMES).toEqual(["addWishlistItem", "claimItem", "addExpense", "getBalances", "undoLastExpense", "addEvent", "startSecretSanta", "suggestGifts", "addSuggestedGift", "wrapItUp", "none"]);
+    expect(TOOL_NAMES).toEqual(["addWishlistItem", "claimItem", "getWishlist", "addExpense", "getBalances", "undoLastExpense", "addEvent", "startSecretSanta", "suggestGifts", "addSuggestedGift", "wrapItUp", "none"]);
     expect(TOOL_SPECS.addExpense.inputSchema.safeParse({ amountText: "1tr2", description: "gà" }).success).toBe(true);
     expect(TOOL_SPECS.addExpense.inputSchema.safeParse({ amountText: 1200000, description: "gà" }).success).toBe(false);
     expect(TOOL_SPECS.addWishlistItem.inputSchema.safeParse({ forMember: "Mom", title: "scarf", budgetText: 50 }).success).toBe(false);
@@ -98,12 +98,12 @@ describe("eval scoring", () => {
 });
 
 describe("evals.json (docs/03 §1.5)", () => {
-  test("38 cases, 19 EN + 19 VI (Santa P4.2, Wrapped P4.3, gifts P4.4), unique ids, known tools, money args quoted from the message", () => {
+  test("40 cases, 20 EN + 20 VI (Santa P4.2, Wrapped P4.3, gifts P4.4, getWishlist P5), unique ids, known tools, money args quoted from the message", () => {
     const cases = data.cases;
-    expect(cases).toHaveLength(38);
-    expect(cases.filter((c) => c.lang === "en")).toHaveLength(19);
-    expect(cases.filter((c) => c.lang === "vi")).toHaveLength(19);
-    expect(new Set(cases.map((c) => c.id)).size).toBe(38);
+    expect(cases).toHaveLength(40);
+    expect(cases.filter((c) => c.lang === "en")).toHaveLength(20);
+    expect(cases.filter((c) => c.lang === "vi")).toHaveLength(20);
+    expect(new Set(cases.map((c) => c.id)).size).toBe(40);
     for (const c of cases) {
       expect(TOOL_NAMES).toContain(c.tool);
       const args = (c as { args?: Record<string, string> }).args ?? {};

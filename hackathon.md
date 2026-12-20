@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** mastra/anthropic/claude-haiku-5.5 (agent, through the Mastra gateway; claude-opus-5.5 before 2026-12-20), assemblyai-stt-3-7 (voice notes), replicate.image-gen.flux-schnell (Wrapped card, through Treg)
 - **Started:** 2026-12-19T04:39:47Z
-- **Last updated:** 2026-12-20T11:04:31Z
+- **Last updated:** 2026-12-20T13:12:00Z
 
 ## Partner evidence
 
@@ -69,11 +69,12 @@ groups with 0 cents lost (`convex/lib/notices.ts`, `convex/demo.ts`,
 `scripts/settle-proof.ts`, `docs/validation.md`).
 
 ### 2026-12-20 - working tree
-When the model call fails, the chat now gets a short note in the group's
-language instead of silence, and says "saved" if a tool already wrote something
-The agent eval now
-scores a failed model call as wrong instead of passing it. The live agent moved to
-Claude Haiku 5.5 and reads its model in a mutation, and a proof pack records 38/38 right
+When the model call fails, the chat now gets a short note in the group's language
+instead of silence ("saved" if a tool already wrote something). The live agent moved
+to Claude Haiku 5.5 and reads its model in a mutation. New read-only `getWishlist`
+tool that never reveals claims, and expense replies now name who shares the cost.
+The eval scores failed model calls as wrong; the proof pack records 38/38 right
 actions, text p50 2.8 s and voice p50 5.8 s on dev (`convex/agent/process.ts`,
-`convex/lib/notices.ts`, `convex/agent/evals.ts`, `convex/agent/data.ts`, `docs/validation.md`,
+`convex/agent/data.ts`, `convex/wishlist.ts`, `convex/expenses.ts`,
+`convex/lib/notices.ts`, `convex/agent/evals.ts`, `docs/validation.md`,
 `docs/proof/run-trace.json`).

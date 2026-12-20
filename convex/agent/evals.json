@@ -47,6 +47,8 @@
     { "id": "vi16", "lang": "vi", "currency": "VND", "text": "@elf bốc thăm secret santa đi, mỗi người tầm 500k", "tool": "startSecretSanta", "args": { "budgetText": "500k" } },
     { "id": "vi17", "lang": "vi", "currency": "VND", "text": "@elf tổng kết mùa lễ năm nay cho cả nhà đi", "tool": "wrapItUp", "args": {} },
     { "id": "vi18", "lang": "vi", "currency": "VND", "text": "@elf gợi ý quà cho mẹ dưới 500k đi", "tool": "suggestGifts", "args": { "forMember": "mẹ", "budgetText": "500k" } },
-    { "id": "vi19", "lang": "vi", "currency": "VND", "text": "@elf thêm số 1 vào wishlist nha", "tool": "addSuggestedGift", "args": { "ideaNumber": "1" } }
+    { "id": "vi19", "lang": "vi", "currency": "VND", "text": "@elf thêm số 1 vào wishlist nha", "tool": "addSuggestedGift", "args": { "ideaNumber": "1" } },
+    { "id": "en20", "lang": "en", "currency": "USD", "text": "@elf what's on Mom's wishlist?", "tool": "getWishlist", "args": { "forMember": "Mom" } },
+    { "id": "vi20", "lang": "vi", "currency": "VND", "text": "@elf bố muốn gì cho Noel vậy?", "tool": "getWishlist", "args": { "forMember": "bố" } }
   ]
 }

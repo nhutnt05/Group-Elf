@@ -25,7 +25,8 @@ Message: "{text or transcript}"
 |---|---|---|
 | `addWishlistItem` | `forMember: string, title: string, notes?: string, budgetText?: string, url?: string` | resolve member by name/alias; `parseAmount(budgetText)`; insert; start price watch if url. A link for a wish already on that member's list (same url, or a title that contains/is contained in it) is attached to it instead of a second wish. Empty `forMember` → ok=false "Who is this for?" |
 | `claimItem` | `itemTitle: string, forMember: string` | mark claimed by speaker |
-| `addExpense` | `amountText: string, description: string, paidBy?: string, splitAmong?: string[]` | parse amount (fail → ask user), default payer = speaker, default split = all |
+| `getWishlist` | `forMember: string` | **Added Day 5.** Read only: lists that person's wishes (title, notes, budget, last checked price, max 10). Never states claimed/bought, because the person may read the group chat; the board shows claims to everyone else |
+| `addExpense` | `amountText: string, description: string, paidBy?: string, splitAmong?: string[]` | parse amount (fail → ask user), default payer = speaker, default split = everyone **in the chat** (people only on the board, e.g. Grandma, are left out). The result names who shares it ("split 4 ways (everyone in the chat: Emma, Leo, Mom, Dad)") and says who is on the board but not in the chat, so the reply doesn't doubt a correct split (Day 5) |
 | `getBalances` | — | returns settle-up list (formatted by code) |
 | `undoLastExpense` | — | soft-delete speaker's last expense |
 | `addEvent` | `title: string, whenText: string, location?: string` | parse date with chrono-node in group timezone; ask if ambiguous. **`whenText` is passed in English** (the model translates the date words, never computes a date): chrono-node's `vi` parser misread common phrases in the Day-2 test ("thứ 7 tuần sau 7 giờ tối" → 7 weeks later). No known day (e.g. "at 7pm") → ask; earlier today → ask |
@@ -64,7 +65,7 @@ Implementation notes (Day 4 / P4.4, suggestGifts):
 - After a wishlist add for a member with a conflicting fact (e.g. allergy), add a gentle warning.
 
 ### 1.5 Evaluation set (`convex/agent/evals.json`, run by `npm run eval`)
-30 messages (15 EN, 15 VI) with expected tool + args. `npm run eval` = `npx convex run agent/evals:run` on the dev deployment (its `AGENT_MODEL` + provider key; pass `'{"model":"provider/model"}'` to compare models, `'{"only":"vi"}'` for a subset). Tools are stubs; scored: correct tool, args (loose match), and money strings quoted from the message. E.g.:
+40 messages (20 EN, 20 VI; was 30, then Santa, Wrapped, gifts and getWishlist cases were added) with expected tool + args. `npm run eval` = `npx convex run agent/evals:run` on the dev deployment (its `AGENT_MODEL` + provider key; pass `'{"model":"provider/model"}'` to compare models, `'{"only":"vi"}'` for a subset). Tools are stubs; scored: correct tool, args (loose match), and money strings quoted from the message. E.g.:
 - "Mom wants the blue scarf size M under 50 bucks" → `addWishlistItem{forMember:"Mom", title:"blue scarf", notes:"size M", budgetText:"50 bucks"}`
 - "Tao trả 1tr2 tiền gà tây" → `addExpense{amountText:"1tr2", description:"gà tây"}`
 - "lol that's so funny" (group) → `none`
