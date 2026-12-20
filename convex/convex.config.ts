@@ -22,6 +22,12 @@ const app = defineApp({
     // Read in agent.data.begin (default runtime): on dev, Node actions kept a
     // stale value after `npx convex env set AGENT_MODEL …`.
     AGENT_MODEL: v.optional(v.string()),
+    // Direct provider key for "anthropic/…" models (Mastra reads it itself);
+    // not needed when AGENT_MODEL goes through the Mastra gateway ("mastra/…").
+    ANTHROPIC_API_KEY: v.optional(v.string()),
+    // Optional Anthropic-format relay (Mastra reads <PROVIDER>_BASE_URL itself),
+    // e.g. https://api.llmsrelay.com/v1 — then ANTHROPIC_API_KEY is the relay key.
+    ANTHROPIC_BASE_URL: v.optional(v.string()),
     // AssemblyAI (docs/03 §3): voice notes → transcript.
     ASSEMBLYAI_API_KEY: v.optional(v.string()),
     // Firecrawl (docs/03 §4): product links → price. Anchor Browser (§9a) is

@@ -32,6 +32,7 @@ type Env = {
   readonly CONVEX_SITE_URL: string;
   readonly AGENT_MODEL: string | undefined;
   readonly ANCHORBROWSER_API_KEY: string | undefined;
+  readonly ANTHROPIC_API_KEY: string | undefined;
   readonly ASSEMBLYAI_API_KEY: string | undefined;
   readonly FIRECRAWL_API_KEY: string | undefined;
   readonly PUBLIC_APP_URL: string | undefined;
