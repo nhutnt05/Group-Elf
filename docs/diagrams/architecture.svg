@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 735" width="1200" height="735" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">GroupElf architecture</title>
+  <desc id="d">A chat message (iMessage via Photon, or the public web demo) is verified and stored by Convex, the agent action understands it with Mastra and AssemblyAI, writes through Convex mutations, and the live board updates through reactive queries. Firecrawl and Anchor read prices, Treg draws the Wrapped card, Sentry gets errors.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#334155"/>
+    </marker>
+    <marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#94A3B8"/>
+    </marker>
+    <style>
+      .box{fill:#fff;stroke:#334155;stroke-width:1.5}
+      .cvx{fill:#FBF5E9;stroke:#334155;stroke-width:1.5}
+      .ext{fill:#F1F5F9;stroke:#94A3B8;stroke-width:1.5}
+      .h{font-size:15px;font-weight:700;fill:#0F172A}
+      .s{font-size:12px;fill:#334155}
+      .m{font-size:11px;fill:#64748B}
+      .l{stroke:#334155;stroke-width:1.6;fill:none;marker-end:url(#a)}
+      .ld{stroke:#94A3B8;stroke-width:1.4;fill:none;stroke-dasharray:5 4;marker-end:url(#ad)}
+      .lab{font-size:11px;fill:#475569}
+    </style>
+  </defs>
+
+  <rect width="1200" height="735" fill="#FFFFFF"/>
+  <text x="40" y="44" font-size="22" font-weight="800" fill="#0F172A">GroupElf: one chat message, end to end</text>
+  <text x="40" y="68" class="s">Solid arrows: the path of every message. Dashed: partner calls made only when needed.</text>
+
+  <!-- Convex backdrop -->
+  <rect x="300" y="96" width="560" height="620" rx="18" fill="#FFFBF2" stroke="#E11D48" stroke-width="1.5" stroke-dasharray="2 0"/>
+  <text x="320" y="124" font-size="14" font-weight="800" fill="#E11D48">Convex (backend, database, scheduler, crons)</text>
+
+  <!-- Inputs -->
+  <rect class="box" x="40" y="140" width="210" height="86" rx="12"/>
+  <text class="h" x="56" y="168">iMessage group</text>
+  <text class="s" x="56" y="188">family types, sends links</text>
+  <text class="s" x="56" y="205">or voice notes</text>
+
+  <rect class="ext" x="40" y="262" width="210" height="70" rx="12"/>
+  <text class="h" x="56" y="290">Photon</text>
+  <text class="s" x="56" y="310">spectrum-ts, webhooks + send</text>
+
+  <rect class="box" x="40" y="380" width="210" height="86" rx="12"/>
+  <text class="h" x="56" y="408">"Try it now" web chat</text>
+  <text class="s" x="56" y="428">public demo, no iPhone,</text>
+  <text class="s" x="56" y="445">same pipeline (channel "web")</text>
+
+  <path class="l" d="M145 226 V262"/>
+  <path class="l" d="M250 297 H330"/>
+  <text class="lab" x="256" y="289">webhook</text>
+  <path class="l" d="M250 423 H290 V330 H330"/>
+  <text class="lab" x="256" y="415">webChat.send</text>
+
+  <!-- Ingest -->
+  <rect class="cvx" x="330" y="146" width="250" height="196" rx="12"/>
+  <text class="h" x="346" y="174">Ingest</text>
+  <text class="s" x="346" y="196">httpAction /photon/webhook:</text>
+  <text class="s" x="346" y="213">HMAC check on the raw body</text>
+  <text class="s" x="346" y="236">messages.ingest (mutation):</text>
+  <text class="s" x="346" y="253">idempotent per message id</text>
+  <text class="s" x="346" y="270">sender stored only as a hash</text>
+  <text class="s" x="346" y="293">"@elf stop / forget me"</text>
+  <text class="s" x="346" y="310">handled in code, before any AI</text>
+  <text class="m" x="346" y="330">rate limiter component on the web path</text>
+
+  <path class="l" d="M455 342 V380"/>
+  <text class="lab" x="462" y="366">scheduler.runAfter(0)</text>
+
+  <!-- Agent -->
+  <rect class="cvx" x="330" y="380" width="250" height="176" rx="12"/>
+  <text class="h" x="346" y="408">agent.process (Node action)</text>
+  <text class="s" x="346" y="430">voice note → transcript</text>
+  <text class="s" x="346" y="447">link → product + price</text>
+  <text class="s" x="346" y="464">reply only when addressed,</text>
+  <text class="s" x="346" y="481">a voice note, a link or clear intent</text>
+  <text class="s" x="346" y="504">Mastra agent picks one tool;</text>
+  <text class="s" x="346" y="521">money is parsed by code, never</text>
+  <text class="s" x="346" y="538">invented by the model</text>
+
+  <path class="l" d="M580 468 H640"/>
+
+  <!-- Tools + DB -->
+  <rect class="cvx" x="640" y="380" width="200" height="176" rx="12"/>
+  <text class="h" x="656" y="408">Tool mutations</text>
+  <text class="s" x="656" y="430">wishlist · claim</text>
+  <text class="s" x="656" y="447">expenses · settle-up</text>
+  <text class="s" x="656" y="464">events · Secret Santa</text>
+  <text class="s" x="656" y="481">gift ideas · Wrapped card</text>
+  <text class="m" x="656" y="508">integer minor units,</text>
+  <text class="m" x="656" y="523">settle-up: 10,000 random groups</text>
+
+  <rect class="cvx" x="640" y="146" width="200" height="110" rx="12"/>
+  <text class="h" x="656" y="174">Convex DB</text>
+  <text class="s" x="656" y="196">groups, members, wishes,</text>
+  <text class="s" x="656" y="213">expenses, events, price</text>
+  <text class="s" x="656" y="230">snapshots, outbox, runs</text>
+  <path class="l" d="M740 380 V256"/>
+
+  <!-- Outbox -->
+  <rect class="cvx" x="330" y="592" width="510" height="100" rx="12"/>
+  <text class="h" x="346" y="620">Outbox → reply</text>
+  <text class="s" x="346" y="642">deduplicated, retried 3×, quiet hours 22:00–08:00 for price alerts.</text>
+  <text class="s" x="346" y="659">iMessage groups: sent through Photon. Web demo: shown in the chat feed.</text>
+  <text class="s" x="346" y="676">Crons: price watch every 6 h, outbox retry every minute, demo reset hourly.</text>
+  <path class="l" d="M455 556 V592"/>
+  <path class="l" d="M330 642 H145 V466"/>
+  <path class="l" d="M300 652 H20 V183 H40"/>
+  <text class="lab" x="150" y="636">reply (iMessage via Photon)</text>
+
+  <!-- Board -->
+  <rect class="box" x="910" y="146" width="250" height="110" rx="12"/>
+  <text class="h" x="926" y="174">Live board (Vite + React)</text>
+  <text class="s" x="926" y="196">/g/:shareToken, read-only link</text>
+  <text class="s" x="926" y="213">reactive queries: updates the</text>
+  <text class="s" x="926" y="230">moment a tool writes</text>
+  <path class="l" d="M840 201 H910"/>
+  <text class="lab" x="848" y="193">useQuery</text>
+
+  <!-- Partners -->
+  <rect class="ext" x="910" y="300" width="250" height="56" rx="12"/>
+  <text class="h" x="926" y="324">AssemblyAI</text>
+  <text class="s" x="926" y="342">voice notes → text (EN, VI)</text>
+
+  <rect class="ext" x="910" y="372" width="250" height="72" rx="12"/>
+  <text class="h" x="926" y="396">Firecrawl · Anchor Browser</text>
+  <text class="s" x="926" y="414">product pages, shop search pages;</text>
+  <text class="s" x="926" y="431">Anchor only when Firecrawl fails</text>
+
+  <rect class="ext" x="910" y="460" width="250" height="56" rx="12"/>
+  <text class="h" x="926" y="484">Mastra (model gateway)</text>
+  <text class="s" x="926" y="502">agent + tool calling</text>
+
+  <rect class="ext" x="910" y="532" width="250" height="56" rx="12"/>
+  <text class="h" x="926" y="556">Treg</text>
+  <text class="s" x="926" y="574">Family Wrapped card image</text>
+
+  <rect class="ext" x="910" y="604" width="250" height="56" rx="12"/>
+  <text class="h" x="926" y="628">Sentry</text>
+  <text class="s" x="926" y="646">errors with ids only, no message text</text>
+
+  <path class="ld" d="M560 380 V366 H880 V328 H910"/>
+  <path class="ld" d="M880 366 V408 H910"/>
+  <path class="ld" d="M880 366 V488 H910"/>
+  <path class="ld" d="M840 540 H880 V560 H910"/>
+  <path class="ld" d="M840 632 H910"/>
+</svg>

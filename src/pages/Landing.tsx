@@ -49,7 +49,7 @@ export function Landing() {
             <h1 className="text-[2.5rem] font-extrabold leading-[1.05] tracking-tight sm:text-6xl">Your group chat, organized ✨</h1>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-frost">
               GroupElf lives in your family's iMessage group. Say it once in the chat, and the wishlists, shared costs and
-              plans land on one live board. Its settle-up was checked on 1,000 random families and never lost a single cent.
+              plans land on one live board. Its settle-up was checked on 10,000 random families and never lost a single cent.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <WatchDemo variant="hero" />
