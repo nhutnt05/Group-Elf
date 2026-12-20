@@ -3,17 +3,17 @@
 - **Project:** GroupElf
 - **Event:** Build Break
 - **What it does:** A holiday assistant for family iMessage group chats that turns messages, links and voice notes into a live shared board of wishlists, price drops, Secret Santa, shared expenses and events, with a public "Try it now" web chat for people without an iPhone.
-- **Live app:** not deployed
+- **Live app:** https://group-elf.vercel.app
 - **Repo:** https://github.com/nhutnt05/Group-Elf
-- **Frontend:** not deployed
-- **Convex deployment:** not deployed
+- **Frontend:** Vercel (static Vite build)
+- **Convex deployment:** production (adventurous-platypus-895)
 - **Components:** @convex-dev/rate-limiter
 - **Partner stack:** convex, firecrawl, treg, photon, mastra, assemblyai, sentry, anchorbrowser
 - **Convex features:** schema, tables, indexes, queries, mutations, actions, HTTP actions, crons, scheduled functions, file storage, realtime queries, registered component
 - **Auth:** none
 - **AI models:** mastra/anthropic/claude-haiku-5.5 (agent, through the Mastra gateway; claude-opus-5.5 before 2026-12-20; `anthropic/…` models can also run direct or through an Anthropic-format relay), assemblyai-stt-3-7 (voice notes), replicate.image-gen.flux-schnell (Wrapped card, through Treg)
 - **Started:** 2026-12-19T04:39:47Z
-- **Last updated:** 2026-12-20T13:55:00Z
+- **Last updated:** 2026-12-20T14:15:00Z
 
 ## Partner evidence
 
@@ -89,3 +89,10 @@ code changed (`convex/convex.config.ts`, `.env.example`,
 README for judges: the problem, measured numbers, an as-built architecture
 diagram, a partner table with the exact files where each SDK is called, local
 setup, env var names, privacy rules and the roadmap (`README.md`).
+
+### 2026-12-20 - production deploy
+GroupElf is live at https://group-elf.vercel.app on the Convex production
+deployment, with the agent on Claude Haiku 5.5 through the Mastra gateway.
+Checked on production: the demo board loads, "@elf what's on Mom's wishlist?"
+answered from the real list in 3.9 s, and an expense reply named the 4 people
+sharing it.

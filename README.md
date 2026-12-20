@@ -5,7 +5,7 @@
 Built for **Build Break** (Convex). Repo: https://github.com/nhutnt05/Group-Elf
 
 > 🎬 **Demo video:** _coming soon (link will go here)_
-> 🌐 **Live app:** not deployed yet. You can run it locally in about 5 minutes (see [Run it locally](#run-it-locally)).
+> 🌐 **Live app:** https://group-elf.vercel.app · open **Try it now** (no iPhone, no signup) or the [demo board](https://group-elf.vercel.app/g/demo).
 
 ---
 
