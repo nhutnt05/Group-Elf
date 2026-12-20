@@ -10,7 +10,7 @@ export const DEMO_POSTER = "/demo/groupelf-demo.jpg";
 
 const STYLES = {
   hero: "inline-flex min-h-12 items-center gap-2 rounded-full border border-ink/15 bg-surface px-6 text-[15px] font-semibold text-ink transition-colors hover:border-ink/40",
-  header: "hidden min-h-10 items-center whitespace-nowrap sm:inline-flex gap-1.5 rounded-full px-3 text-sm font-semibold text-ink hover:bg-ink/5",
+  header: "inline-flex min-h-10 items-center whitespace-nowrap gap-1.5 rounded-full px-3 text-sm font-semibold text-ink hover:bg-ink/5",
 } as const;
 
 function Player({ autoPlay, onMissing }: { autoPlay: boolean; onMissing: () => void }) {

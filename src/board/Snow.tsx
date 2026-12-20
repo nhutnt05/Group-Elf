@@ -8,7 +8,7 @@ export function SnowToggle({ on, toggle, reduced }: { on: boolean; toggle: () =>
       disabled={reduced}
       aria-pressed={on}
       title={reduced ? "Snow is off because your device asks for reduced motion" : on ? "Turn snow off" : "Turn snow on"}
-      className="rounded-full px-2.5 py-1 text-sm text-sub transition-colors hover:bg-surface hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-40 aria-pressed:bg-surface aria-pressed:text-ink"
+      className="inline-flex min-h-10 items-center rounded-full px-3 text-sm text-sub transition-colors hover:bg-surface hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-40 aria-pressed:bg-surface aria-pressed:text-ink"
     >
       <span aria-hidden>❄︎</span> Snow
     </button>

@@ -117,7 +117,7 @@ export function BoardPage({ shareToken, embedded = false }: { shareToken: string
                   aria-controls={`panel-${t.id}`}
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className="relative flex min-h-10 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-medium text-sub transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink aria-selected:bg-ink aria-selected:text-white sm:flex-none sm:px-4"
+                  className="relative flex min-h-10 flex-1 shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-[13px] font-medium text-sub transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink aria-selected:bg-ink aria-selected:text-white sm:flex-none sm:gap-1.5 sm:px-4 sm:text-sm"
                 >
                   <span aria-hidden>{t.icon}</span>
                   {t.label}

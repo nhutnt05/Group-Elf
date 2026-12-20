@@ -30,7 +30,7 @@ export function BoardHeader({
         {embedded ? (
           <span className="text-sm font-semibold text-sub">Live board</span>
         ) : (
-          <a href="/" className="text-sm font-semibold text-sub hover:text-ink">
+          <a href="/" className="inline-flex min-h-10 items-center text-sm font-semibold text-sub hover:text-ink">
             GroupElf
           </a>
         )}

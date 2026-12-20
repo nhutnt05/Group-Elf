@@ -78,7 +78,7 @@ export function ItemCard({ item, recipientId, isNew }: { item: BoardItem; recipi
           <div className="min-w-0 flex-1">
             <h3 className="text-base font-semibold leading-snug">
               {item.url ? (
-                <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="underline decoration-ink/25 underline-offset-2 hover:decoration-holly">
+                <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="-my-1 inline-block py-1 underline decoration-ink/25 underline-offset-2 hover:decoration-holly">
                   {item.title}
                 </a>
               ) : (

@@ -158,7 +158,10 @@ export function Landing() {
             <a href="#how" className="hidden rounded-full px-3 py-2 hover:bg-ink/5 md:inline">
               Get started
             </a>
-            <WatchDemo />
+            {/* On phones the hero's "Watch the demo" button is enough. */}
+            <span className="hidden sm:contents">
+              <WatchDemo />
+            </span>
             <a href="#try" className={`${primary} min-h-10 whitespace-nowrap px-4 text-sm`}>
               Try it live
             </a>
@@ -263,7 +266,7 @@ export function Landing() {
             </div>
           </div>
           <p className="mt-5 text-center text-sm text-sub">
-            <a href="/g/demo" className="font-medium text-ink underline underline-offset-4">
+            <a href="/g/demo" className="inline-flex min-h-10 items-center font-medium text-ink underline underline-offset-4">
               Open the full demo board
             </a>
             . It resets every hour.
@@ -347,10 +350,10 @@ export function Landing() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm text-sub">
           <span>🧝 GroupElf, made for Build Break</span>
           <div className="flex flex-wrap gap-5">
-            <a href="/g/demo" className="text-ink underline underline-offset-4">
+            <a href="/g/demo" className="inline-flex min-h-10 items-center text-ink underline underline-offset-4">
               Demo board
             </a>
-            <a href="https://github.com/nhutnt05/Group-Elf" className="text-ink underline underline-offset-4">
+            <a href="https://github.com/nhutnt05/Group-Elf" className="inline-flex min-h-10 items-center text-ink underline underline-offset-4">
               Source on GitHub
             </a>
           </div>
