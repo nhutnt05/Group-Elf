@@ -1,0 +1,73 @@
+{
+  "recordedOn": "2026-12-20",
+  "deployment": "Convex dev (enduring-mole-399)",
+  "note": "Real runs from the latency test in docs/validation.md. Sender ids are never stored raw; ids are left out here.",
+  "text": {
+    "message": {
+      "channel": "web (Try it now demo; same ingest path as iMessage)",
+      "kind": "text",
+      "text": "@elf I paid $20 for wrapping paper, split with everyone",
+      "sender": "[redacted: stored only as senderHash]",
+      "storedAt": "2026-12-20T10:43:20.746Z",
+      "status": "done"
+    },
+    "agentRun": {
+      "model": "mastra/anthropic/claude-haiku-5.5",
+      "prompt": "[omitted: built by convex/agent/prompts.ts from the group, members and last 8 messages]",
+      "toolCalls": [
+        {
+          "name": "addExpense",
+          "args": {
+            "amountText": "$20",
+            "description": "wrapping paper"
+          },
+          "ok": true
+        }
+      ],
+      "reply": "Saved: you paid $20.00 for wrapping paper, split 4 ways. The chat has 5 members, so the split may be off. Let me know if you want it fixed.",
+      "latencyMs": 4190,
+      "error": null
+    },
+    "outbox": {
+      "kind": "reply",
+      "status": "sent",
+      "text": "Saved: you paid $20.00 for wrapping paper, split 4 ways. The chat has 5 members, so the split may be off. Let me know if you want it fixed.",
+      "readyAt": "2026-12-20T10:43:25.283Z",
+      "messageToReplyMs": 4537
+    }
+  },
+  "voice": {
+    "message": {
+      "channel": "web (Try it now demo; same ingest path as iMessage)",
+      "kind": "audio",
+      "transcript": "Elf, I paid $20 for wrapping paper, split with everyone.",
+      "sender": "[redacted: stored only as senderHash]",
+      "storedAt": "2026-12-20T10:54:27.720Z",
+      "status": "done"
+    },
+    "agentRun": {
+      "model": "mastra/anthropic/claude-haiku-5.5",
+      "prompt": "[omitted: built by convex/agent/prompts.ts from the group, members and last 8 messages]",
+      "toolCalls": [
+        {
+          "name": "addExpense",
+          "args": {
+            "amountText": "$20",
+            "description": "wrapping paper"
+          },
+          "ok": true
+        }
+      ],
+      "reply": "Saved: you paid $20.00 for wrapping paper, split 4 ways. You said split with everyone, and the group has 5 members, so please check the split. 🎁",
+      "latencyMs": 6134,
+      "error": null
+    },
+    "outbox": {
+      "kind": "reply",
+      "status": "sent",
+      "text": "Saved: you paid $20.00 for wrapping paper, split 4 ways. You said split with everyone, and the group has 5 members, so please check the split. 🎁",
+      "readyAt": "2026-12-20T10:54:34.177Z",
+      "messageToReplyMs": 6457
+    }
+  }
+}
