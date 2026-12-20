@@ -19,14 +19,19 @@ export default {
     },
     extend: {
       colors: {
-        // docs/04 §3 festive tokens
+        // docs/04 §3 tokens: a light, quiet base; festive colour only where it means something
+        canvas: "#F6F7F9", // page background (cool snow white)
+        surface: "#FFFFFF", // cards, chat, panels
+        line: "#E6E8EC", // borders and dividers
+        ink: "#111318", // text and the primary pill
+        sub: "#6B7280", // secondary text, second tone of headlines
+        imsg: "#0A84FF", // iMessage bubble blue
+        holly: "#E11D48", // the gift-tag string, claims
+        pine: "#15803D", // bought, owed, in stock
+        gold: "#F59E0B", // price-drop chip only
+        // legacy dark tokens (Wrapped card overlay)
         night: { DEFAULT: "#0F172A", 800: "#1E293B", 700: "#334155" },
         cream: { DEFAULT: "#FBF5E9", 200: "#F3E8D2" },
-        holly: "#E11D48",
-        pine: "#16A34A",
-        gold: "#F59E0B",
-        frost: "#94A3B8",
-        ink: "#1E293B",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -68,11 +73,12 @@ export default {
       },
       fontFamily: {
         sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+        display: ["Bricolage Grotesque", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       keyframes: {
         glow: {
-          from: { boxShadow: "0 0 0 3px rgb(245 158 11 / 0.85)" },
-          to: { boxShadow: "0 0 0 3px rgb(245 158 11 / 0)" },
+          from: { boxShadow: "0 0 0 3px rgb(10 132 255 / 0.45)" },
+          to: { boxShadow: "0 0 0 3px rgb(10 132 255 / 0)" },
         },
         "accordion-down": {
           from: { height: "0" },

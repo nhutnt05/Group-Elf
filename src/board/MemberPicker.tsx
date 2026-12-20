@@ -9,12 +9,12 @@ import { useBoard } from "./context";
 export function MemberPicker({ onPick }: { onPick: (id: Id<"members"> | null) => void }) {
   const { members, me } = useBoard();
   return (
-    <label className="flex items-center gap-2 text-sm text-frost">
+    <label className="flex items-center gap-2 text-sm text-sub">
       <span>I am</span>
       <select
         value={me ?? ""}
         onChange={(e) => onPick((e.target.value || null) as Id<"members"> | null)}
-        className="min-h-9 rounded-full border border-night-700 bg-night-800 px-3 py-1 text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
+        className="min-h-9 rounded-full border border-line bg-surface px-3 py-1 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
       >
         <option value="">…choose your name</option>
         {members.map((m) => (

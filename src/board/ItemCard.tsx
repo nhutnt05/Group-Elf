@@ -31,9 +31,9 @@ const SOURCE = {
 } as const;
 
 const STATUS = {
-  open: { text: "Open", cls: "bg-cream-200 text-ink" },
-  claimed: { text: "Claimed", cls: "bg-holly text-cream" },
-  bought: { text: "Bought", cls: "bg-pine text-cream" },
+  open: { text: "Open", cls: "bg-canvas text-sub ring-1 ring-line" },
+  claimed: { text: "Claimed", cls: "bg-holly text-white" },
+  bought: { text: "Bought", cls: "bg-pine text-white" },
 } as const;
 
 /** A wish as a paper gift tag hanging on a red string. */
@@ -44,7 +44,7 @@ export function ItemCard({ item, recipientId, isNew }: { item: BoardItem; recipi
   const [busy, setBusy] = useState(false);
   const fmt = (m: number) => formatAmount(m, currency, locale);
   const source = SOURCE[item.source];
-  const status = item.claimedByMe ? { text: "You're getting this", cls: "bg-holly text-cream" } : STATUS[item.status];
+  const status = item.claimedByMe ? { text: "You're getting this", cls: "bg-holly text-white" } : STATUS[item.status];
   const canClaim = item.status === "open" && me !== null && me !== recipientId;
 
   const onClaim = async () => {
@@ -60,10 +60,10 @@ export function ItemCard({ item, recipientId, isNew }: { item: BoardItem; recipi
   };
 
   return (
-    <li className="flex flex-col items-center">
+    <li className="flex flex-col items-center [filter:drop-shadow(0_1px_1px_rgb(17_19_24/0.06))_drop-shadow(0_10px_18px_rgb(17_19_24/0.08))]">
       <span aria-hidden className="h-4 w-px bg-holly" />
       <article
-        className={`gift-tag w-full rounded-b-2xl bg-cream px-4 pb-4 pt-8 text-ink shadow-[0_10px_24px_-12px_rgb(0_0_0/0.6)] ${isNew ? "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-3 motion-safe:duration-500 animate-glow" : ""}`}
+        className={`gift-tag w-full rounded-b-2xl bg-surface px-4 pb-4 pt-8 text-ink ${isNew ? "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-3 motion-safe:duration-500 animate-glow" : ""}`}
       >
         <div className="flex gap-3">
           {item.imageUrl && (
@@ -72,7 +72,7 @@ export function ItemCard({ item, recipientId, isNew }: { item: BoardItem; recipi
               alt=""
               loading="lazy"
               referrerPolicy="no-referrer"
-              className="h-16 w-16 shrink-0 rounded-lg bg-cream-200 object-cover"
+              className="h-16 w-16 shrink-0 rounded-xl bg-canvas object-cover"
             />
           )}
           <div className="min-w-0 flex-1">
@@ -109,7 +109,7 @@ export function ItemCard({ item, recipientId, isNew }: { item: BoardItem; recipi
         <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs font-medium">
           <span className={`rounded-full px-2 py-0.5 ${status.cls}`}>{status.text}</span>
           {item.dropPercent !== undefined && (
-            <span className="tabular rounded-full bg-gold px-2 py-0.5 text-night">📉 −{item.dropPercent}%</span>
+            <span className="tabular rounded-full bg-gold/20 px-2 py-0.5 text-[#92400E]">📉 −{item.dropPercent}%</span>
           )}
           {item.simulated && <span className="rounded-full border border-ink/30 px-2 py-0.5 text-ink/70">Simulated price drop</span>}
           {item.inStock === false && <span className="rounded-full bg-ink/10 px-2 py-0.5">Out of stock</span>}
@@ -122,7 +122,7 @@ export function ItemCard({ item, recipientId, isNew }: { item: BoardItem; recipi
             type="button"
             onClick={() => void onClaim()}
             disabled={busy}
-            className="mt-3 w-full rounded-xl bg-night px-3 py-2 text-sm font-semibold text-cream transition-colors hover:bg-holly focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-holly disabled:opacity-60"
+            className="mt-3 w-full rounded-full bg-ink px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-holly focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-holly disabled:opacity-60"
           >
             {busy ? "Claiming…" : "I'll get this"}
           </button>

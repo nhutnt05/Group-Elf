@@ -81,7 +81,7 @@ export function BoardPage({ shareToken, embedded = false }: { shareToken: string
   }, [activity, tab]);
 
   if (group === undefined) return embedded ? <Loading /> : <BoardSkeleton />;
-  if (group === null) return embedded ? <p className="p-6 text-frost">The demo board is resetting. It's back in a minute.</p> : <BadLink />;
+  if (group === null) return embedded ? <p className="p-6 text-sub">The demo board is resetting. It's back in a minute.</p> : <BadLink />;
 
   const ctx: BoardCtx = {
     shareToken,
@@ -95,9 +95,9 @@ export function BoardPage({ shareToken, embedded = false }: { shareToken: string
   return (
     <Board.Provider value={ctx}>
       {snow.on && !embedded && <SnowLayer />}
-      <div className={embedded ? "bg-night text-cream" : "min-h-screen bg-night text-cream"}>
+      <div className={embedded ? "bg-canvas text-ink" : "min-h-screen bg-canvas text-ink"}>
         {group.isDemo && !embedded && (
-          <p className="bg-gold px-4 py-1.5 text-center text-sm font-medium text-night">Demo board. It resets every hour.</p>
+          <p className="bg-[#FFF4D6] px-4 py-1.5 text-center text-sm font-medium text-[#7C4A03]">Demo board. It resets every hour.</p>
         )}
         <div className="mx-auto max-w-6xl">
           <BoardHeader name={group.name} paused={group.paused} snow={snow} onPick={pick} embedded={embedded} />
@@ -107,8 +107,8 @@ export function BoardPage({ shareToken, embedded = false }: { shareToken: string
             </div>
           )}
 
-          <nav className="sticky top-0 z-20 border-b border-night-700 bg-night/95 px-2 backdrop-blur sm:px-4">
-            <div role="tablist" aria-label="Board sections" className="flex overflow-x-auto [scrollbar-width:none]">
+          <nav className="sticky top-0 z-20 bg-canvas/85 px-3 py-2 backdrop-blur sm:px-5">
+            <div role="tablist" aria-label="Board sections" className="flex w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1 [scrollbar-width:none] sm:w-fit">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -117,17 +117,16 @@ export function BoardPage({ shareToken, embedded = false }: { shareToken: string
                   aria-controls={`panel-${t.id}`}
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className="relative flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1 px-2 text-sm sm:flex-none sm:px-3 text-frost transition-colors hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold aria-selected:text-cream"
+                  className="relative flex min-h-10 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-medium text-sub transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink aria-selected:bg-ink aria-selected:text-white sm:flex-none sm:px-4"
                 >
                   <span aria-hidden>{t.icon}</span>
                   {t.label}
                   {t.id === "activity" && unseen > 0 && (
-                    <span className="tabular absolute right-0 top-1 min-w-4 rounded-full bg-holly px-1 text-center text-[10px] font-bold leading-4 text-cream">
+                    <span className="tabular absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-holly px-1 text-center text-[10px] font-bold leading-4 text-white">
                       {unseen}
                       <span className="sr-only"> new</span>
                     </span>
                   )}
-                  {tab === t.id && <span aria-hidden className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-holly" />}
                 </button>
               ))}
             </div>
@@ -169,17 +168,20 @@ function WishesPanel({ wishlists, fresh, embedded }: { wishlists: Q<"wishlists">
     const i = touched.indexOf(id);
     return i === -1 ? touched.length : i;
   };
-  const columns = embedded ? [...wishlists].sort((a, b) => rank(a.member.id) - rank(b.member.id)) : wishlists;
+  // Embedded: the list that just changed first, then lists with wishes, then empty ones.
+  const columns = embedded
+    ? [...wishlists].sort((a, b) => rank(a.member.id) - rank(b.member.id) || Number(b.items.length > 0) - Number(a.items.length > 0))
+    : wishlists;
   return (
     <div
       className={
         embedded
-          ? "flex flex-col gap-8"
+          ? "grid gap-x-6 gap-y-8 sm:grid-cols-2"
           : "flex flex-col gap-8 sm:-mx-6 sm:flex-row sm:overflow-x-auto sm:px-6 sm:pb-4 sm:[scroll-snap-type:x_mandatory]"
       }
     >
       {columns.map((c) => (
-        <WishlistColumn key={c.member.id} member={c.member} items={c.items} fresh={fresh} />
+        <WishlistColumn key={c.member.id} member={c.member} items={c.items} fresh={fresh} fluid={embedded} />
       ))}
     </div>
   );
@@ -202,14 +204,14 @@ function MoneyBody({ balances, fresh }: { balances: NonNullable<Q<"balances">>; 
       <div className="space-y-8">
         <TotalSpent totalMinor={balances.totalMinor} count={balances.expenses.length} />
         <section aria-labelledby="h-settle">
-          <h2 id="h-settle" className="mb-3 text-lg font-bold">
+          <h2 id="h-settle" className="mb-3 font-display text-xl font-bold tracking-tight">
             Settle up
           </h2>
           <SettleUpList transfers={balances.transfers} />
         </section>
         {balances.nets.length > 0 && (
           <section aria-labelledby="h-nets">
-            <h2 id="h-nets" className="mb-3 text-lg font-bold">
+            <h2 id="h-nets" className="mb-3 font-display text-xl font-bold tracking-tight">
               Who's up, who's down
             </h2>
             <BalanceBars nets={balances.nets} />
@@ -217,10 +219,10 @@ function MoneyBody({ balances, fresh }: { balances: NonNullable<Q<"balances">>; 
         )}
       </div>
       <section aria-labelledby="h-exp">
-        <h2 id="h-exp" className="mb-1 text-lg font-bold">
+        <h2 id="h-exp" className="mb-1 font-display text-xl font-bold tracking-tight">
           Expenses
         </h2>
-        <p className="mb-3 text-xs text-frost">
+        <p className="mb-3 text-xs text-sub">
           Wrong one? Say <Say>@elf undo</Say> in your chat.
         </p>
         <ExpenseTable expenses={balances.expenses} fresh={fresh} />
@@ -233,9 +235,9 @@ function TotalSpent({ totalMinor, count }: { totalMinor: number; count: number }
   const ctx = useBoard();
   return (
     <div>
-      <p className="text-sm text-frost">Spent together</p>
-      <p className="tabular text-4xl font-extrabold tracking-tight">{formatAmount(totalMinor, ctx.currency, ctx.locale)}</p>
-      <p className="text-sm text-frost">
+      <p className="text-sm text-sub">Spent together</p>
+      <p className="tabular font-display text-5xl font-bold tracking-[-0.03em]">{formatAmount(totalMinor, ctx.currency, ctx.locale)}</p>
+      <p className="text-sm text-sub">
         across {count} {count === 1 ? "expense" : "expenses"}
       </p>
     </div>
@@ -264,7 +266,7 @@ function Loading() {
   return (
     <div className="space-y-3" aria-busy="true" aria-label="Loading">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-20 rounded-2xl bg-night-800 motion-safe:animate-pulse" />
+        <div key={i} className="h-20 rounded-2xl bg-line/60 motion-safe:animate-pulse" />
       ))}
     </div>
   );
@@ -272,9 +274,9 @@ function Loading() {
 
 function BoardSkeleton() {
   return (
-    <div className="min-h-screen bg-night px-4 pt-16 sm:px-6">
+    <div className="min-h-screen bg-canvas px-4 pt-16 sm:px-6">
       <div className="mx-auto max-w-6xl">
-        <div className="h-10 w-2/3 rounded-xl bg-night-800 motion-safe:animate-pulse" />
+        <div className="h-10 w-2/3 rounded-xl bg-line/60 motion-safe:animate-pulse" />
         <div className="mt-8">
           <Loading />
         </div>
@@ -285,14 +287,14 @@ function BoardSkeleton() {
 
 function BadLink() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-night px-6 text-center text-cream">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-6 text-center text-ink">
       <div className="max-w-sm">
         <p aria-hidden className="text-4xl">
           🧝
         </p>
-        <h1 className="mt-4 text-2xl font-bold">This board link doesn't open a board</h1>
-        <p className="mt-2 text-frost">Copy the link again from the GroupElf welcome message in your chat.</p>
-        <a href="/" className="mt-6 inline-block text-sm text-gold underline underline-offset-4">
+        <h1 className="mt-4 font-display text-2xl font-bold">This board link doesn't open a board</h1>
+        <p className="mt-2 text-sub">Copy the link again from the GroupElf welcome message in your chat.</p>
+        <a href="/" className="mt-6 inline-block text-sm font-medium text-ink underline underline-offset-4">
           What is GroupElf?
         </a>
       </div>

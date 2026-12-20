@@ -15,10 +15,10 @@ export default function App() {
       return <SantaPage revealToken={route.revealToken} />;
     case "notFound":
       return (
-        <div className="flex min-h-screen items-center justify-center bg-night px-6 text-center text-cream">
+        <div className="flex min-h-screen items-center justify-center bg-canvas px-6 text-center text-ink">
           <div>
             <h1 className="text-2xl font-bold">There's no page here</h1>
-            <a href="/" className="mt-4 inline-block text-gold underline underline-offset-4">
+            <a href="/" className="mt-4 inline-block font-medium text-ink underline underline-offset-4">
               Go to GroupElf
             </a>
           </div>

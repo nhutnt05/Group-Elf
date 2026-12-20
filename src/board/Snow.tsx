@@ -8,7 +8,7 @@ export function SnowToggle({ on, toggle, reduced }: { on: boolean; toggle: () =>
       disabled={reduced}
       aria-pressed={on}
       title={reduced ? "Snow is off because your device asks for reduced motion" : on ? "Turn snow off" : "Turn snow on"}
-      className="rounded-full px-2.5 py-1 text-sm text-frost transition-colors hover:bg-night-800 hover:text-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 aria-pressed:bg-night-800 aria-pressed:text-cream"
+      className="rounded-full px-2.5 py-1 text-sm text-sub transition-colors hover:bg-surface hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-40 aria-pressed:bg-surface aria-pressed:text-ink"
     >
       <span aria-hidden>❄︎</span> Snow
     </button>
@@ -44,7 +44,7 @@ export function SnowLayer() {
     let frame = 0;
     const tick = (t: number) => {
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(251, 245, 233, 0.8)";
+      ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
       for (const f of flakes) {
         f.y += f.vy;
         const x = f.x + Math.sin(t / 1600 + f.phase) * 12;

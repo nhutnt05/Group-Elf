@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /** One line that says what to type in the chat to fill this space. */
 export function EmptyState({ icon, children }: { icon: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-night-700 px-5 py-8 text-center text-frost">
+    <div className="rounded-3xl border border-dashed border-line bg-surface/60 px-5 py-8 text-center text-sub">
       <div aria-hidden className="mb-2 text-2xl">
         {icon}
       </div>
@@ -14,5 +14,5 @@ export function EmptyState({ icon, children }: { icon: string; children: ReactNo
 
 /** The chat phrase, shown the way people type it. */
 export function Say({ children }: { children: ReactNode }) {
-  return <q className="font-medium text-cream [quotes:'“'_'”']">{children}</q>;
+  return <q className="font-medium text-ink [quotes:'“'_'”']">{children}</q>;
 }

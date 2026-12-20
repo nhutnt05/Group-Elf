@@ -6,7 +6,7 @@ import { SnowToggle } from "./Snow";
 import { SyncedDot } from "./SyncedDot";
 import { WatchDemo } from "@/components/WatchDemo";
 
-const AVATAR_TINTS = ["bg-holly", "bg-pine", "bg-gold text-night", "bg-cream text-night", "bg-night-700"];
+const AVATAR_TINTS = ["bg-holly", "bg-pine", "bg-imsg", "bg-[#7C3AED]", "bg-ink"];
 
 export function BoardHeader({
   name,
@@ -28,9 +28,9 @@ export function BoardHeader({
     <header className="px-4 pb-4 pt-5 sm:px-6">
       <div className="flex items-center justify-between gap-3">
         {embedded ? (
-          <span className="text-sm font-semibold text-frost">Live board</span>
+          <span className="text-sm font-semibold text-sub">Live board</span>
         ) : (
-          <a href="/" className="text-sm font-semibold text-frost hover:text-cream">
+          <a href="/" className="text-sm font-semibold text-sub hover:text-ink">
             GroupElf
           </a>
         )}
@@ -40,9 +40,9 @@ export function BoardHeader({
           {!embedded && <WatchDemo />}
         </div>
       </div>
-      <Title className={`mt-4 font-extrabold leading-[1.1] tracking-tight text-cream ${embedded ? "text-2xl" : "text-[2rem] sm:text-5xl"}`}>{name}</Title>
+      <Title className={`mt-4 font-display font-bold leading-[1.05] tracking-[-0.03em] text-ink ${embedded ? "text-2xl" : "text-[2.25rem] sm:text-6xl"}`}>{name}</Title>
       {paused && (
-        <p className="mt-2 text-sm text-gold">GroupElf is paused in this chat. Say “@elf start” to wake it.</p>
+        <p className="mt-2 text-sm text-holly">GroupElf is paused in this chat. Say “@elf start” to wake it.</p>
       )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <ul className="flex -space-x-2" aria-label="Members">
@@ -50,14 +50,14 @@ export function BoardHeader({
             <li
               key={m.id}
               title={m.displayName}
-              className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-cream ring-2 ring-night ${AVATAR_TINTS[i % AVATAR_TINTS.length]}`}
+              className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white ring-2 ring-surface ${AVATAR_TINTS[i % AVATAR_TINTS.length]}`}
             >
               <span aria-hidden>{initials(m.displayName)}</span>
               <span className="sr-only">{m.displayName}</span>
             </li>
           ))}
           {members.length > 8 && (
-            <li className="flex h-9 w-9 items-center justify-center rounded-full bg-night-800 text-xs text-frost ring-2 ring-night">
+            <li className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-xs text-sub ring-2 ring-surface">
               +{members.length - 8}
             </li>
           )}

@@ -16,17 +16,17 @@ function download(e: Event) {
 export function EventTimeline({ events, fresh }: { events: Event[]; fresh: Set<string> }) {
   const { locale, timezone } = useBoard();
   return (
-    <ol className="relative ml-2 border-l border-night-700">
+    <ol className="relative ml-2 border-l border-line">
       {events.map((e) => (
         <li key={e.id} className={`relative pb-6 pl-5 last:pb-0 ${fresh.has(e.id) ? "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-2" : ""}`}>
-          <span aria-hidden className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-gold ring-4 ring-night" />
-          <p className="tabular text-sm text-gold">{formatDateTime(e.startsAt, locale, timezone)}</p>
-          <h3 className="mt-0.5 text-lg font-semibold text-cream">{e.title}</h3>
-          {e.location && <p className="text-sm text-frost">{e.location}</p>}
+          <span aria-hidden className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-holly ring-4 ring-canvas" />
+          <p className="tabular text-sm font-medium text-sub">{formatDateTime(e.startsAt, locale, timezone)}</p>
+          <h3 className="mt-0.5 text-lg font-semibold text-ink">{e.title}</h3>
+          {e.location && <p className="text-sm text-sub">{e.location}</p>}
           <button
             type="button"
             onClick={() => download(e)}
-            className="mt-2 rounded-full border border-night-700 px-3 py-1 text-xs text-cream hover:border-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
+            className="mt-2 rounded-full border border-line px-3 py-1 text-xs text-ink hover:border-ink/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
           >
             Add to calendar
           </button>
