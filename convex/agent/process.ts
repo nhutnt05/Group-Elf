@@ -9,8 +9,10 @@ import { fail, ok, type ToolResult } from "../activity";
 import { transcribeStoredAudio, transcribeVoiceNote } from "../adapters/assemblyai";
 import { scrapeListingWithBrowser, scrapeProductWithBrowser } from "../adapters/anchor";
 import { scrapeListing, scrapeProduct, searchShops } from "../adapters/firecrawl";
-import { findIdeas, findIdeasInShops, type Idea, SHOP_SEARCH, searchQueries, SKIP_DOMAINS } from "../lib/gifts";
 import { captureError } from "../adapters/sentry";
+import { recallRemote, rememberRemote } from "../adapters/supermemory";
+import { cleanFact, mergeFacts, warningNote, wishWarnings } from "../lib/facts";
+import { avoidTerms, findIdeas, findIdeasInShops, type Idea, likeTerms, SHOP_SEARCH, searchQueries, SKIP_DOMAINS } from "../lib/gifts";
 import { agentErrorNotice, voiceFallback } from "../lib/notices";
 import { describeProduct, isHttpUrl, type ScrapeResult, toCheckRecord } from "../lib/product";
 import { shouldRespond } from "../lib/respond";
@@ -159,20 +161,37 @@ export const run = internalAction({
     let santaDrawn = false;
     // Gift ideas are sent by code too (prices from scraped pages only).
     let codeReplied = false;
+    // What we know about a member: local facts + what Supermemory recalls for `query`.
+    const knownFacts = async (aboutMember: string, query: string) => {
+      const local = await ctx.runQuery(internal.memories.factsFor, { groupId: c.groupId, speakerId: c.speakerId, aboutMember });
+      if (!local.ok) return local;
+      const remote = await recallRemote(c.groupId, local.memberId, query);
+      return { ...local, facts: mergeFacts(local.facts, remote) };
+    };
+
     const executors: Executors = {
       addWishlistItem: record("addWishlistItem", async (a) => {
         if (!quoted(str(a.budgetText))) return fail("That budget isn't in the message. Ask for the budget.");
         const url = str(a.url) ?? link;
         const scraped = url && url === link && scrape ? scrape : undefined;
-        return await ctx.runMutation(internal.wishlist.add, {
-          ...base,
-          forMember: str(a.forMember) ?? "",
-          title: str(a.title) ?? "",
-          notes: str(a.notes),
-          budgetText: str(a.budgetText),
-          url,
-          scrape: scraped ? toCheckRecord(scraped) : undefined,
-        });
+        const forMember = str(a.forMember) ?? "";
+        const title = str(a.title) ?? "";
+        const notes = str(a.notes);
+        // Allergy / size warnings (docs/03 §5): facts are read while the wish is saved.
+        const [added, known] = await Promise.all([
+          ctx.runMutation(internal.wishlist.add, {
+            ...base,
+            forMember,
+            title,
+            notes,
+            budgetText: str(a.budgetText),
+            url,
+            scrape: scraped ? toCheckRecord(scraped) : undefined,
+          }),
+          knownFacts(forMember, `allergies, sizes, dislikes; ${title} ${notes ?? ""}`).catch(() => null),
+        ]);
+        if (!added.ok || !known?.ok) return added;
+        return { ...added, message: added.message + warningNote(wishWarnings({ forName: known.name, title, notes, facts: known.facts })) };
       }),
       claimItem: record("claimItem", async (a) =>
         await ctx.runMutation(internal.wishlist.claim, { ...base, itemTitle: str(a.itemTitle) ?? "", forMember: str(a.forMember) ?? "" }),
@@ -223,7 +242,10 @@ export const run = internalAction({
           budgetText: str(a.budgetText),
         });
         if (!who.ok) return fail(who.message);
-        const ideas = await giftIdeas(who, str(a.hint), str(a.budgetText));
+        // Supermemory adds what it recalls about them to the local facts (docs/03 §5).
+        const remote = await recallRemote(c.groupId, who.forMemberId, `likes, hobbies, allergies, dislikes${str(a.hint) ? `; ${str(a.hint)}` : ""}`);
+        const facts = mergeFacts(who.facts, remote);
+        const ideas = await giftIdeas({ ...who, avoid: avoidTerms(facts), likes: likeTerms(facts) }, str(a.hint), str(a.budgetText));
         if (ideas === "off") return fail("Gift search isn't switched on yet. Say so briefly.");
         if (ideas.length === 0) return fail("No shop page with a readable price fit. Say you couldn't find priced ideas and ask for a different kind of gift or budget.");
         const saved = await ctx.runMutation(internal.gifts.save, {
@@ -248,6 +270,24 @@ export const run = internalAction({
           // The price read when the idea was found: the watch starts from it.
           scrape: { ok: true, source: idea.source, title: idea.title, priceMinor: idea.priceMinor, imageUrl: idea.imageUrl },
         });
+      }),
+      rememberFact: record("rememberFact", async (a) => {
+        const saved = await ctx.runMutation(internal.memories.remember, {
+          ...base,
+          aboutMember: str(a.aboutMember) ?? "",
+          fact: str(a.fact) ?? "",
+        });
+        if (!saved.ok || !saved.memoryId) return { ok: saved.ok, message: saved.message };
+        const mirrored = await rememberRemote(c.groupId, saved.memberId, saved.memoryId, cleanFact(str(a.fact) ?? "") ?? "");
+        if (mirrored.ok) await ctx.runMutation(internal.memories.setRemoteId, { memoryId: saved.memoryId, supermemoryId: mirrored.id });
+        return ok(saved.message);
+      }),
+      recallFacts: record("recallFacts", async (a) => {
+        const topic = str(a.topic);
+        const known = await knownFacts(str(a.aboutMember) ?? "", topic ?? "sizes, allergies, diet, likes and dislikes");
+        if (!known.ok) return fail(known.message);
+        if (known.facts.length === 0) return ok(`Nothing saved about ${known.name} yet. Say so; they can tell me with "@elf remember …".`);
+        return ok(`Saved about ${known.name}: ${known.facts.slice(0, 8).join("; ")}.`);
       }),
       wrapItUp: record("wrapItUp", async () => await ctx.runMutation(internal.wrapped.request, base)),
       none: record("none", async () => ok("Nothing to do. Stay silent.")),

@@ -31,7 +31,8 @@ and whether every amount it passed is copied from the message.
 
 | Run | Date | Result |
 |---|---|---|
-| **Full 40-case eval, `mastra/anthropic/claude-haiku-5.5`** | 2026-12-22 | **40 / 40 right tool (100%), 37 / 40 right arguments (92.5%), 0 invented amounts, 0 model errors.** The 3 argument misses (vi07, vi08, vi20) all put the member's display name ("Mom", "Dad") where the message said "mẹ" / "bố"; both are aliases of those members, so the tool still resolves them. First model result for `getWishlist`: right tool in both languages (en20 also right arguments). Replies in this run come from stub tools that answer "Saved.", so replies like "couldn't pull up Mom's wishlist" are about the stub, not the product. |
+| **Full 44-case eval (adds `rememberFact` / `recallFacts`: en21, en22, vi21, vi22), `mastra/anthropic/claude-haiku-5.5`** | 2026-12-22 | **44 / 44 right tool (100%), 40 / 44 right arguments (90.9%), 0 invented amounts, 0 model errors.** The 4 new cases all picked the right tool, and no earlier case changed tool after the two new tools were added. All 4 argument misses (vi07, vi08, vi21, vi22) are the same pattern as before: "mẹ" / "bố" passed as "Mom" / "Dad" (aliases, so the tool still finds the person). vi20 passed this time, so that slip varies between runs. Tools are stubs: Supermemory itself was not called. |
+| Full 40-case eval, `mastra/anthropic/claude-haiku-5.5`** | 2026-12-22 | **40 / 40 right tool (100%), 37 / 40 right arguments (92.5%), 0 invented amounts, 0 model errors.** The 3 argument misses (vi07, vi08, vi20) all put the member's display name ("Mom", "Dad") where the message said "mẹ" / "bố"; both are aliases of those members, so the tool still resolves them. First model result for `getWishlist`: right tool in both languages (en20 also right arguments). Replies in this run come from stub tools that answer "Saved.", so replies like "couldn't pull up Mom's wishlist" are about the stub, not the product. |
 | **Full eval, `mastra/anthropic/claude-haiku-5.5` (the live model since 2026-12-20)** | 2026-12-20 | **38 / 38 right tool (100%), 36 / 38 right arguments (94.7%), 0 invented amounts, 0 model errors.** The 2 argument misses (vi07, vi08) translated the person's name ("mẹ" → "Mom", "Bố" → "Dad"); the tool still resolves both through member aliases. |
 | 40-case eval (adds 2 `getWishlist` cases), Haiku 5.5, after the changes below | 2026-12-20 | Superseded by the 2026-12-22 run. **Incomplete.** 23 cases ran: 23 / 23 right tool, 22 / 23 right arguments (vi08 again), 0 invented amounts. Then `402` again for the other 17, including both new `getWishlist` cases, so that tool has **no model result yet**. |
 | Full eval, `mastra/anthropic/claude-opus-5.5` | 2026-12-20 | **Incomplete.** The first 29 cases (en01–en15, vi01–vi14) ran: **29 / 29 right tool, 29 / 29 right arguments, 0 invented amounts.** After that the Mastra gateway returned `402 organization_budget_insufficient` for every call, so the last 9 cases (vi15, en16–en19, vi16–vi19: Secret Santa, Wrapped, gift ideas) have no result. |
@@ -99,8 +100,11 @@ not re-measured with them.
 - **Voice notes**: transcription code runs on the web path, but no live voice run has been recorded.
 - **Production**: deployed 2026-12-20, but only the one smoke check in §4 was run there.
   Latency (§3) and the eval (§2) were not measured on production.
-- **Supermemory, WorkOS, Composio**: planned, not wired. Gift ideas read facts from the
-  local `memories` table instead of Supermemory.
+- **Supermemory**: wired 2026-12-22 (`convex/adapters/supermemory.ts`: remember, recall,
+  forget-me namespace delete) and covered by unit tests, but **not run against the real
+  Supermemory API yet** (no `SUPERMEMORY_API_KEY` set). Until it is, facts come from the
+  local `memories` table only.
+- **WorkOS, Composio**: planned, not wired.
 - **Gift ideas** depend on what the shop's search page shows; eBay titles can be cut off.
 - **Model**: the live agent runs on Haiku 5.5 because the gateway budget could not cover Opus 5.5 calls.
 - **Env vars in Node actions**: on dev, `"use node"` actions kept an old `AGENT_MODEL` after

@@ -40,6 +40,10 @@ const app = defineApp({
     // Treg model gateway (docs/03 §9c): "Family Wrapped" card image. Header
     // X-Treg-Token; the docs call the variable TREG_TOKEN.
     TREG_TOKEN: v.optional(v.string()),
+    // Supermemory (docs/03 §5): facts about members (sizes, allergies, likes)
+    // for wish warnings and gift ideas. Off until set; the local `memories`
+    // table works without it.
+    SUPERMEMORY_API_KEY: v.optional(v.string()),
   },
 });
 

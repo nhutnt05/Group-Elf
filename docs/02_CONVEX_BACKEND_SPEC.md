@@ -278,7 +278,7 @@ Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the 
 
 ### 7d. Gift ideas (implemented Day 4 / P4.4, `convex/gifts.ts`)
 - Table `giftIdeas` `{groupId, forMemberId, budgetMinor?, ideas: [{title, url, priceMinor, imageUrl?, source: "firecrawl"|"anchor"}], sourceMessageId?, createdAt}`, index `by_group [groupId, createdAt]`. Prices are only ever from scraped pages. Deleted by `demo.reset` and by `forget me` (ideas made for that person).
-- `gifts.context` (internal query): resolves the person, parses the budget with lib/money, reads facts from `memories` (Supermemory not wired yet) → `avoid` / `likes` terms (`lib/gifts.ts`).
+- `gifts.context` (internal query): resolves the person, parses the budget with lib/money, reads facts from `memories` (agent/process.ts merges Supermemory recall, docs/03 §5) → `avoid` / `likes` terms (`lib/gifts.ts`).
 - `gifts.save`: stores the list, sends the numbered list written by code (`ideasText`), logs "N gift ideas found for X" (no prices, no products).
 - `gifts.pick({n})`: idea n of the latest list if under 24 h old; the `addSuggestedGift` tool then calls `wishlist.add` with the scraped price, so the new wish starts with a price watch.
 - `demo.seed` adds 3 facts (Emma: likes music and books, allergic to wool; Mom: likes gardening).

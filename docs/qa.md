@@ -46,8 +46,9 @@ Convex (everything, plus the rate-limiter component), Photon `spectrum-ts`
 (`convex/adapters/photonWebhook.ts`, `convex/outboxSend.ts`), Mastra
 (`convex/agent/mastra.ts`), AssemblyAI (`convex/adapters/assemblyai.ts`), Firecrawl
 (`convex/adapters/firecrawl.ts`), Anchor Browser (`convex/adapters/anchor.ts`),
-Treg (`convex/adapters/treg.ts`), Sentry (`convex/adapters/sentry.ts`, `src/instrument.ts`). Supermemory, WorkOS and Composio are
-planned and not wired.
+Treg (`convex/adapters/treg.ts`), Sentry (`convex/adapters/sentry.ts`, `src/instrument.ts`), Supermemory
+(`convex/adapters/supermemory.ts`, called from `convex/agent/process.ts`; off until its key is set).
+WorkOS and Composio are planned and not wired.
 
 **8. What doesn't work yet?**
 A message from a real iMessage group has not been seen end to end yet (webhook signature

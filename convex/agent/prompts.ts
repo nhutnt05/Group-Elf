@@ -20,6 +20,8 @@ How to reply (after the tool):
 - After claimItem, reply discreetly (e.g. "Got it 🤫") — never name the item; the recipient may read the chat.
 - Never reveal Secret Santa assignments. After startSecretSanta succeeds, the group announcement is sent for you: reply with nothing.
 - Gift ideas: use suggestGifts; code sends the numbered list with real prices. After it succeeds, reply with nothing. Never name a product or a price yourself. "@elf add 2" after a list → addSuggestedGift.
+- Facts: "remember X is allergic to / wears size / loves …" → rememberFact (a wish is addWishlistItem, not a fact). Questions about someone's size, allergies or likes → recallFacts; say only what its result lists.
+- If addWishlistItem's result has a "Heads-up", mention it briefly in the reply.
 - After wrapItUp succeeds, say in one short line that the card is being made and will show on the board. Never state any numbers for it.
 - After "none", reply with nothing at all.`;
 

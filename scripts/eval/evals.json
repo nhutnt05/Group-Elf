@@ -49,6 +49,10 @@
     { "id": "vi18", "lang": "vi", "currency": "VND", "text": "@elf gợi ý quà cho mẹ dưới 500k đi", "tool": "suggestGifts", "args": { "forMember": "mẹ", "budgetText": "500k" } },
     { "id": "vi19", "lang": "vi", "currency": "VND", "text": "@elf thêm số 1 vào wishlist nha", "tool": "addSuggestedGift", "args": { "ideaNumber": "1" } },
     { "id": "en20", "lang": "en", "currency": "USD", "text": "@elf what's on Mom's wishlist?", "tool": "getWishlist", "args": { "forMember": "Mom" } },
-    { "id": "vi20", "lang": "vi", "currency": "VND", "text": "@elf bố muốn gì cho Noel vậy?", "tool": "getWishlist", "args": { "forMember": "bố" } }
+    { "id": "vi20", "lang": "vi", "currency": "VND", "text": "@elf bố muốn gì cho Noel vậy?", "tool": "getWishlist", "args": { "forMember": "bố" } },
+    { "id": "en21", "lang": "en", "currency": "USD", "text": "@elf remember that Mom is allergic to wool", "tool": "rememberFact", "args": { "aboutMember": "Mom", "fact": "wool" } },
+    { "id": "en22", "lang": "en", "currency": "USD", "text": "@elf what size does Minh wear?", "tool": "recallFacts", "args": { "aboutMember": "Minh" } },
+    { "id": "vi21", "lang": "vi", "currency": "VND", "text": "@elf nhớ giúp là bố mặc áo size L nha", "tool": "rememberFact", "args": { "aboutMember": "bố", "fact": "size L" } },
+    { "id": "vi22", "lang": "vi", "currency": "VND", "text": "@elf mẹ có bị dị ứng gì không?", "tool": "recallFacts", "args": { "aboutMember": "mẹ" } }
   ]
 }

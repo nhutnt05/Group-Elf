@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx } from "./_generated/server";
 import { randomToken } from "./lib/crypto";
@@ -42,7 +43,8 @@ export async function upsertMember(
  * about them; keeps expense amounts so everyone else's balances stay right,
  * with the payer shown as "Former member". The member's senderHash is
  * replaced, so a later message from the same phone starts a fresh member.
- * TODO(Supermemory, SHOULD): also delete their facts there when it is wired.
+ * Their facts in Supermemory are deleted by a scheduled Node action
+ * (adapters/supermemory.forgetFacts: the member's whole namespace).
  */
 export async function forgetMember(ctx: MutationCtx, memberId: Id<"members">): Promise<boolean> {
   const member = await ctx.db.get("members", memberId);
@@ -71,6 +73,7 @@ export async function forgetMember(ctx: MutationCtx, memberId: Id<"members">): P
     .withIndex("by_group_member", (q) => q.eq("groupId", groupId).eq("aboutMemberId", memberId))
     .collect();
   for (const m of memories) await ctx.db.delete("memories", m._id);
+  await ctx.scheduler.runAfter(0, internal.adapters.supermemory.forgetFacts, { groupId, memberId });
   // Gift ideas picked for them (built from those facts).
   const ideas = await ctx.db.query("giftIdeas").withIndex("by_group", (q) => q.eq("groupId", groupId)).collect();
   for (const g of ideas) if (g.forMemberId === memberId) await ctx.db.delete("giftIdeas", g._id);

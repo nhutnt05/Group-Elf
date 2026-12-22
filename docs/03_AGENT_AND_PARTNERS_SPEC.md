@@ -33,7 +33,7 @@ Recent messages are context only (who "she" or "it" is): they were already handl
 | `addEvent` | `title: string, whenText: string, location?: string` | parse date with chrono-node in group timezone; ask if ambiguous. **`whenText` is passed in English** (the model translates the date words, never computes a date): chrono-node's `vi` parser misread common phrases in the Day-2 test ("thứ 7 tuần sau 7 giờ tối" → 7 weeks later). No known day (e.g. "at 7pm") → ask; earlier today → ask |
 | `startSecretSanta` | `budgetText?: string, participants?: string[], exclude?: [string,string][], redraw?: boolean` | draw, store; group gets "🎅 Drawn! DM me `santa`"; each member DMs the line and gets their own result + `/santa/<token>` link (inbound-first, 07 §3). On success the model reply is dropped: code sends the announcement |
 | `rememberFact` | `aboutMember: string, fact: string` | Supermemory add + local mirror |
-| `recallFacts` | `aboutMember: string` | Supermemory search |
+| `recallFacts` | `aboutMember: string, topic?: string` | Local facts + Supermemory search (top 5), merged |
 | `suggestGifts` | `forMember: string, budgetText?: string, hint?: string` | **Implemented P4.4** (notes below). SHOULD. Recall facts (Supermemory: likes, sizes, allergies) → build 2 search queries → Firecrawl search/scrape (Anchor fallback) on shops → return 3 ideas with **real scraped prices** within budget, each excluding conflicting facts (e.g. no wool if allergic). Model only writes the 1-line "why"; prices come from scraped data. Each idea has an "add to wishlist" reply option ("@elf add 2") |
 | `addSuggestedGift` | `ideaNumber: number` | P4.4: "@elf add 2" → idea 2 of the last list (≤ 24 h) goes on the wishlist with its scraped price |
 | `wrapItUp` | — | **Implemented P4.3** (see §9c notes). SHOULD. Compute season stats in code → Treg image model → "Family Wrapped" card stored in `wrappedCards`, shown on board, link sent in chat |
@@ -49,7 +49,7 @@ Implementation notes (Day 2 / P2.2):
 - **Claims** write the feed line "A gift was claimed" only, and the prompt tells the model not to name the item in the group.
 
 Implementation notes (Day 4 / P4.4, suggestGifts):
-- Facts: local `memories` table (Supermemory is not wired). `lib/gifts.ts` reads "likes / thích / mê …" (steer the search) and "allergic to / dị ứng / không thích / ghét …" (exclude) with accent-insensitive whole-word matching.
+- Facts: local `memories` table merged with what Supermemory recalls (§5). `lib/gifts.ts` reads "likes / thích / mê …" (steer the search) and "allergic to / dị ứng / không thích / ghét …" (exclude) with accent-insensitive whole-word matching.
 - Shop search pages first (`SHOP_SEARCH` in `lib/gifts.ts`): USD → eBay (`/sch/i.html?_nkw=<topic> gift&LH_BIN=1&LH_ItemCondition=1000`, new + fixed price), VND → Tiki (`/search?q=<topic>`). Each topic's search page is read in one Firecrawl JSON-mode scrape (`scrapeListing`, a list of `{title, price, url}`; links must stay on the shop's host), Anchor `scrapeListingWithBrowser` only when Firecrawl fails; ideas are interleaved across topics. Why: web search for VN shops gave articles or unscrapeable marketplaces (Shopee, Facebook), and for US gave one odd hit.
 - Other currencies — web search: up to 2 queries built **in code** from the `hint` and the likes; Firecrawl `search` (links only, 2 credits per 10 results, `country` VN/US by currency). Each hit (≤ 6) is read with the existing `scrapeProduct` JSON-mode extraction, and up to 2 pages Firecrawl couldn't price go to Anchor. JSON-mode inside `search.scrapeOptions` is not shown in the docs, so it isn't used.
 - An idea must have a price parsed by lib/money in the group's currency, ≤ budget, not out of stock, and no avoided word in its name. Up to 3, de-duplicated.
@@ -101,10 +101,16 @@ Implementation notes (Day 3 / P3.2):
 - **Watcher:** `priceWatchRun.runAll` (cron, Node) → `priceWatch.due` (≤ 25 watches, oldest first) → scrape (Firecrawl → Anchor) → `priceWatch.record` (V8): snapshot with `source`, watch + item update (price, stock, image if none), `shouldNotify` with `lastNotifiedPriceMinor`, then a `proactive` outbox message (quiet hours apply; not sent while the group is paused; dedupe `price:<snapshotId>`) and a 📉/📦 activity line. Vietnamese groups get "📉 {title} cho {member} giảm còn {price} (trước {prev})". Back in stock: "📦 {title} for {member} is back in stock!".
 - **Failures:** a check with no price and no stock info counts as a failure; 3 in a row → `active = false`. A missing API key never counts. A bought/removed item turns its watch off.
 
-## 5. Supermemory — `convex/adapters/supermemory.ts` (SHOULD)
-- Package `supermemory`, env `SUPERMEMORY_API_KEY`.
-- One container tag per group + member: `group:{groupId}:member:{memberId}`.
-- `rememberFact` → add memory; `recallFacts` → search top 5. Mirror into `memories` table for the board "What GroupElf knows" panel (with delete button for admins).
+## 5. Supermemory — `convex/adapters/supermemory.ts` (built Week 5 prep, 2026-12-22)
+- Package `supermemory` **v5** (namespace-first; v3/v4 routes shut down 2026-12-31), env `SUPERMEMORY_API_KEY`. Docs read 2026-12-22: https://supermemory.ai/docs/integrations/supermemory-sdk.md, `node_modules/supermemory/MIGRATION.md`.
+- One **namespace** per group + member (v5 replaces container tags): `group:{groupId}:member:{memberId}` (`lib/facts.ts memberNamespace`; Convex ids only, ≤ 100 chars, `[A-Za-z0-9_:-]`).
+- `rememberFact` → `memories.remember` (local row, dedupe, feed line "Noted something about X" without the fact, since the board is public by link) → `add(ns, { content, id: memoryId, dreaming: "instant" })` → `memories.setRemoteId`.
+- `recallFacts` → `memories.factsFor` (local) + `search(ns, { query, limit: 5 })` (6 s timeout, no retry), merged by `lib/facts mergeFacts`.
+- `addWishlistItem`: facts are read in parallel with `wishlist.add`; `lib/facts wishWarnings` (code, not the model) flags an avoided term in the wish ("allergic to wool" vs "wool sweater") or a size different from the one on file; the tool result gets "Heads-up, mention it: …".
+- `suggestGifts`: Supermemory recall is merged into the local facts before `avoidTerms` / `likeTerms`.
+- "@elf forget me": `forgetMember` deletes the local rows and schedules `adapters/supermemory.forgetFacts` → `namespaces.delete(ns)` (permanent; 404 = done; 3 attempts, 5 min apart).
+- Without the key every Supermemory call is a no-op: local facts still drive warnings, recall and gift ideas.
+- Not built yet: the board "What GroupElf knows" panel.
 
 ## 6. WorkOS — web + `convex/auth.config.ts` (SHOULD)
 - AuthKit React (`@workos-inc/authkit-react`) + Convex auth config (or `@convex-dev/workos` if docs recommend). Admin mutations require `ctx.auth.getUserIdentity()` and an `admins` link to the group (claimed by entering a one-time code the bot sends in the chat: "@elf admin" → code).

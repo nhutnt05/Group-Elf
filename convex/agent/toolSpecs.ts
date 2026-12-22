@@ -93,6 +93,22 @@ export const TOOL_SPECS = {
       'Put one idea from the last gift-ideas list on the wishlist: "@elf add 2", "thêm số 1", "lấy cái thứ 3". Only after a list of numbered ideas.',
     inputSchema: z.object({ ideaNumber: z.number().int().describe("The idea's number in the list, 1-based.") }),
   },
+  rememberFact: {
+    description:
+      'Remember a lasting fact about a family member: size, allergy, diet, likes or dislikes. "@elf remember Mom is allergic to wool", "nhớ giúp bố mặc size L", "Linh loves jazz, note that". Not for gift wishes (addWishlistItem).',
+    inputSchema: z.object({
+      aboutMember: z.string().describe('Who the fact is about, as written: "Mom", "mẹ", "Linh". Use "me" for the speaker.'),
+      fact: z.string().describe('The fact, short, in the user\'s language: "allergic to wool", "mặc size L", "loves jazz".'),
+    }),
+  },
+  recallFacts: {
+    description:
+      'Say what GroupElf knows about a member (sizes, allergies, likes): "what size does Dad wear?", "mẹ có dị ứng gì không?", "what do you know about Linh?".',
+    inputSchema: z.object({
+      aboutMember: z.string().describe('Who, as written: "Dad", "bố", "Linh". Use "me" for the speaker.'),
+      topic: z.string().optional().describe('What about them, only if asked: "size", "allergies", "dị ứng".'),
+    }),
+  },
   wrapItUp: {
     description:
       'Make the festive "Family Wrapped" card (season recap image with gifts, money and plans) on the board. Use for "wrap it up", "wrapped", "tổng kết", "làm thiệp tổng kết". Code counts the numbers.',

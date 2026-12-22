@@ -43,6 +43,7 @@ type Env = {
   readonly SPECTRUM_PROJECT_ID: string | undefined;
   readonly SPECTRUM_PROJECT_SECRET: string | undefined;
   readonly SPECTRUM_WEBHOOK_SECRET: string | undefined;
+  readonly SUPERMEMORY_API_KEY: string | undefined;
   readonly TREG_TOKEN: string | undefined;
 };
 

@@ -19,8 +19,8 @@ const ideaValidator = v.object({
 
 /**
  * Who the ideas are for, the budget in minor units (lib/money), and what we
- * know about them. Facts come from the local `memories` table (Supermemory is
- * not wired yet; docs/03 §6).
+ * know about them from the local `memories` table. agent/process.ts adds
+ * what Supermemory recalls (docs/03 §5) and recomputes avoid/likes.
  */
 export const context = internalQuery({
   args: { groupId: v.id("groups"), speakerId: v.id("members"), forMember: v.string(), budgetText: v.optional(v.string()) },
@@ -34,6 +34,7 @@ export const context = internalQuery({
       currency: v.string(),
       minorDigits: v.number(),
       locale: v.union(v.literal("en"), v.literal("vi")),
+      facts: v.array(v.string()),
       avoid: v.array(v.string()),
       likes: v.array(v.string()),
     }),
@@ -67,6 +68,7 @@ export const context = internalQuery({
       currency: group.currency,
       minorDigits: group.minorDigits,
       locale: group.locale,
+      facts,
       avoid: avoidTerms(facts),
       likes: likeTerms(facts),
     };
