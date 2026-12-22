@@ -23,7 +23,7 @@
 - **Photon:** receives iMessage group and DM webhooks, sends replies and shows "typing…" while the agent works, with `spectrum-ts` (`convex/webhooks/photon.ts`, `convex/adapters/photon.ts`, `convex/outboxSend.ts`)
 - **Mastra:** the agent that turns a chat message into one tool call, registered on a `Mastra` instance (`convex/agent/mastra.ts`, `convex/agent/process.ts`)
 - **AssemblyAI:** transcribes voice notes from iMessage and the web chat (`convex/adapters/assemblyai.ts`)
-- **Supermemory:** remembers facts per family member (sizes, allergies, likes) for wish heads-ups and gift ideas; "forget me" deletes the member's namespace. Wired in, off until `SUPERMEMORY_API_KEY` is set; local facts are used until then (`convex/adapters/supermemory.ts`, `convex/memories.ts`, `convex/agent/process.ts`)
+- **Supermemory:** remembers facts per family member (sizes, allergies, likes) for wish heads-ups and gift ideas; "forget me" deletes the member's namespace. On for the dev deployment (checked live 2026-12-22), not yet set on production (`convex/adapters/supermemory.ts`, `convex/memories.ts`, `convex/agent/process.ts`)
 - **Sentry:** error capture in Node actions and the web app, ids only (`convex/adapters/sentry.ts`, `src/instrument.ts`)
 - **Anchor Browser:** fallback page reader when Firecrawl can't price a page (`convex/adapters/anchor.ts`)
 

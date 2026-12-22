@@ -89,6 +89,8 @@ not re-measured with them.
 | Gift ideas through Firecrawl web search (USD) | 2026-12-20 | Only 1 priced idea; replaced by shop search pages |
 | Simulated price drop on the demo board | 2026-12-20 | Shows −18% and labels it "Simulated price drop" |
 | Anchor Browser fallback | before 2026-12-20 (P4.3/P4.4 build) | **Not working**: `402 Insufficient credits balance` |
+| Supermemory API, SDK v5 directly (throwaway namespace) | 2026-12-22 | `add` queued in 1.1 s; `search` found the fact ~11 s later (0 results at ~4 s); each search 0.9–2.4 s; `namespaces.delete` → `deleted`, then search → 0 results |
+| Supermemory through the agent, web chat on dev (Haiku 5.5) | 2026-12-22 | "@elf remember that Emma loves jazz" → saved locally and in Supermemory (`supermemoryId` set). "@elf Emma wants a wool sweater" → added, reply carried the code-written heads-up about her wool allergy. "@elf what do you know about Emma?" → listed the new and the seeded facts. "Forget me" against the real API: not run (namespace delete itself checked above) |
 | Production smoke check (web channel, Haiku 5.5), recorded in the hackathon.md log | 2026-12-20 | Demo board loads; "@elf what's on Mom's wishlist?" answered from the real list in **3.9 s** (one run); an expense reply named the 4 people sharing it |
 
 ## Judge visibility check
@@ -151,10 +153,9 @@ Reproduce: `git clone --depth 1 https://github.com/waynesutton/buildbreak <dir>`
 - **Voice notes**: transcription code runs on the web path, but no live voice run has been recorded.
 - **Production**: deployed 2026-12-20, but only the one smoke check in §4 was run there.
   Latency (§3) and the eval (§2) were not measured on production.
-- **Supermemory**: wired 2026-12-22 (`convex/adapters/supermemory.ts`: remember, recall,
-  forget-me namespace delete) and covered by unit tests, but **not run against the real
-  Supermemory API yet** (no `SUPERMEMORY_API_KEY` set). Until it is, facts come from the
-  local `memories` table only.
+- **Supermemory**: on for **dev** since 2026-12-22 and checked live there (§4). Not set on
+  production yet. A fact becomes searchable in Supermemory about 10 s after it is saved, so
+  the local `memories` table answers right away and Supermemory adds to it later.
 - **WorkOS, Composio**: planned, not wired.
 - **Gift ideas** depend on what the shop's search page shows; eBay titles can be cut off.
 - **Model**: the live agent runs on Haiku 5.5 because the gateway budget could not cover Opus 5.5 calls.
