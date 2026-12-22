@@ -17,7 +17,9 @@ tool refuses an amount that isn't in the message. Splits and settle-up are plain
 amounts were invented.
 
 **3. What do you store about my family?**
-Display names, wishlist items, expenses, events and a few short notes. Phone numbers and
+Display names, the group's messages and voice notes (the agent reads the latest one and a
+few recent ones when it answers), wishlist items, expenses, events and a few notes (sizes,
+allergies; mirrored to Supermemory when its key is set). Phone numbers and
 iMessage sender ids are never stored: only an HMAC hash (`senderHash`), which never
 leaves internal functions. The public board shows display names only. "@elf stop" pauses
 the bot; "@elf forget me" deletes your wishes, notes and message text (your expenses stay
@@ -43,7 +45,7 @@ out of credits right now).
 
 **7. Which partners are in real code paths?**
 Convex (everything, plus the rate-limiter component), Photon `spectrum-ts`
-(`convex/adapters/photonWebhook.ts`, `convex/outboxSend.ts`), Mastra
+(`convex/webhooks/photon.ts`, `convex/outboxSend.ts`), Mastra
 (`convex/agent/mastra.ts`), AssemblyAI (`convex/adapters/assemblyai.ts`), Firecrawl
 (`convex/adapters/firecrawl.ts`), Anchor Browser (`convex/adapters/anchor.ts`),
 Treg (`convex/adapters/treg.ts`), Sentry (`convex/adapters/sentry.ts`, `src/instrument.ts`), Supermemory

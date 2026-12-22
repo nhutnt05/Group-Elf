@@ -36,6 +36,34 @@ export async function sendText(spaceId: string, text: string): Promise<void> {
   }
 }
 
+export const TYPING_TIMEOUT_MS = 3000;
+
+/**
+ * Typing indicator while the agent works (docs/03 §2). Doc:
+ * https://photon.codes/docs/spectrum-ts/content/typing-indicators.md
+ *   "space.startTyping(), space.stopTyping() ... are sugar over space.send(typing(...))"
+ *   "Platforms without a typing-indicator API silently no-op."
+ * Best effort: never throws and waits at most 3 s, so a slow or missing
+ * Photon connection never delays or breaks the reply.
+ */
+export async function setTyping(spaceId: string, on: boolean): Promise<boolean> {
+  const attempt = (async () => {
+    const app = await getApp();
+    const space = await imessage(app).space.get(spaceId);
+    await (on ? space.startTyping() : space.stopTyping());
+    return true;
+  })();
+  const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), TYPING_TIMEOUT_MS));
+  try {
+    return await Promise.race([attempt, timeout]);
+  } catch (err) {
+    console.warn(`[photon] typing ${on ? "start" : "stop"} failed: ${(err instanceof Error ? err.message : String(err)).slice(0, 120)}`);
+    return false;
+  } finally {
+    attempt.catch(() => undefined); // a late failure after the timeout is not an unhandled rejection
+  }
+}
+
 /**
  * Voice note / attachment bytes. Webhooks carry only the id; the bytes come
  * from the provider. Doc: https://photon.codes/docs/webhooks/events.md

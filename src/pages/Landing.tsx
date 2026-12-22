@@ -73,7 +73,7 @@ const PRIVACY = [
 // Measured, not estimated: docs/validation.md. Shown as hanging gift tags, like the cards on the board.
 const NUMBERS = [
   { value: "0¢", label: "lost settling up 10,000 random families", tilt: "-rotate-2" },
-  { value: "40/40", label: "test messages turned into the right action", tilt: "rotate-1" },
+  { value: "44/44", label: "test messages turned into the right action", tilt: "rotate-1" },
   { value: "2.8 s", label: "median reply to a text message", tilt: "-rotate-1" },
 ];
 

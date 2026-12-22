@@ -24,6 +24,8 @@ export const contextValidator = v.object({
   // AGENT_MODEL read here (default runtime) and handed to the Node action:
   // on dev, Node actions kept a stale value after `npx convex env set`.
   model: v.string(),
+  // iMessage group chat id for the typing indicator; absent for the web chat.
+  typingSpaceId: v.optional(v.string()),
 });
 
 /**
@@ -71,6 +73,7 @@ export const begin = internalMutation({
       members: members.map((m) => ({ id: m._id as string, displayName: m.displayName, aliases: m.aliases })),
       recent,
       model: env.AGENT_MODEL ?? "",
+      typingSpaceId: group.channel === "imessage" ? group.photonSpaceId : undefined,
     };
   },
 });

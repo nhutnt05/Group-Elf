@@ -1,6 +1,6 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
-import { photonWebhook } from "./adapters/photonWebhook";
+import { photonWebhook } from "./webhooks/photon";
 
 const http = httpRouter();
 

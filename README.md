@@ -2,14 +2,23 @@
 
 **A holiday elf that lives in your family's iMessage group chat: it turns messages, links and voice notes into one live board of wishlists, price drops, Secret Santa, shared costs and plans.**
 
-**Measured:** right action on **40 / 40** English and Vietnamese test messages with **0** invented amounts · settle-up checked on **10,000 / 10,000** random families, **0 cents lost**, **45% fewer payments** · text reply **2.8 s** p50. [How each was measured →](#measured-numbers)
+**Measured:** right action on **44 / 44** English and Vietnamese test messages with **0** invented amounts · settle-up checked on **10,000 / 10,000** random families, **0 cents lost**, **45% fewer payments** · text reply **2.8 s** p50. [How each was measured →](#measured-numbers)
 
 Built for **Build Break** (Convex). Repo: https://github.com/nhutnt05/Group-Elf
 
-> 🎬 **Demo video:** _coming soon (link will go here)_
+> 🎬 **Demo video (54 s, with voice-over):** [watch on the live site](https://group-elf.vercel.app/demo/groupelf-demo.mp4)
 > 🌐 **Live app:** https://group-elf.vercel.app · open **Try it now** (no iPhone, no signup) or the [demo board](https://group-elf.vercel.app/g/demo).
 
 ---
+
+## What's new since Week 1
+
+- **Remembers people.** "@elf remember Mom is allergic to wool" or "nhớ giúp bố mặc size L". Adding a wool sweater for Mom then gets a heads-up written by code, not the model. Gift ideas skip what someone is allergic to and lean toward what they like. Facts are kept in GroupElf's database and in **Supermemory** (one namespace per person). "@elf forget me" deletes them in both places. Supermemory is off until its key is set.
+- **Typing indicator.** "@elf …" in an iMessage group shows Photon's "typing…" while the agent works.
+- **Bigger eval.** 44 English and Vietnamese messages, including the new memory tools: 44 / 44 right action, 0 invented amounts ([docs/validation.md](docs/validation.md)).
+- **Honest privacy notice.** The welcome and `@elf privacy` messages now say that the group's messages and voice notes are stored, and that the AI reads recent messages when it answers.
+- **Family pilot kit.** A consent message and numbers-only counts ([docs/pilot.md](docs/pilot.md), `scripts/pilot-stats.ts`). _Pilot results: not collected yet._
+- **Judge-friendly layout.** Partner adapters in `convex/adapters/`, tests in `tests/`, and the agent registered on a `Mastra` instance.
 
 ## The problem
 
@@ -48,7 +57,7 @@ Every number comes from a run you can repeat. How each was measured, and what wa
 | What | Result |
 |---|---|
 | Settle-up property test | **10,000 / 10,000** random families, **0 cents lost**; 45% fewer payments than paying each expense back (50,389 → 27,515) |
-| Agent eval (40 messages, EN + VI, Claude Haiku 5.5) | Right action **40 / 40**, right arguments 37 / 40, **0** invented amounts, 0 model errors |
+| Agent eval (44 messages, EN + VI, Claude Haiku 5.5) | Right action **44 / 44**, right arguments 40 / 44, **0** invented amounts, 0 model errors |
 | Reply latency, web channel on dev (p50, n=10) | text **2.8 s**, voice note **5.8 s** (Photon delivery time not included) |
 | Tests | 391 unit/integration tests (`npm test`) |
 
@@ -100,7 +109,7 @@ These are the exact files where each partner's SDK or API is called. Judges can 
 | Partner | What it does in GroupElf | Where the SDK / API is called | Called from |
 |---|---|---|---|
 | **Convex** | Database, webhook, scheduler, crons, file storage, live queries, `@convex-dev/rate-limiter` component | [convex/schema.ts](convex/schema.ts), [convex/http.ts](convex/http.ts), [convex/crons.ts](convex/crons.ts), [convex/convex.config.ts](convex/convex.config.ts), [convex/rateLimits.ts](convex/rateLimits.ts) | Everything; board reads in [src/pages/BoardPage.tsx](src/pages/BoardPage.tsx) |
-| **Photon** (`spectrum-ts`) | Receive iMessage group + DM messages; send replies; download voice-note attachments | [convex/adapters/photon.ts](convex/adapters/photon.ts) (`new Spectrum`, `sendText`, `readAttachment`); webhook in [convex/adapters/photonWebhook.ts](convex/adapters/photonWebhook.ts) + [convex/lib/spectrumSignature.ts](convex/lib/spectrumSignature.ts) | [convex/outboxSend.ts](convex/outboxSend.ts), [convex/adapters/assemblyai.ts](convex/adapters/assemblyai.ts), [convex/http.ts](convex/http.ts) |
+| **Photon** (`spectrum-ts`) | Receive iMessage group + DM messages; send replies; download voice-note attachments | [convex/adapters/photon.ts](convex/adapters/photon.ts) (`new Spectrum`, `sendText`, `readAttachment`); webhook in [convex/webhooks/photon.ts](convex/webhooks/photon.ts) + [convex/lib/spectrumSignature.ts](convex/lib/spectrumSignature.ts) | [convex/outboxSend.ts](convex/outboxSend.ts), [convex/adapters/assemblyai.ts](convex/adapters/assemblyai.ts), [convex/http.ts](convex/http.ts) |
 | **Mastra** (`@mastra/core`) | The agent: one message in, one typed tool call out | [convex/agent/mastra.ts](convex/agent/mastra.ts) (`Agent`, `createTool`) | [convex/agent/process.ts](convex/agent/process.ts), [convex/agent/evals.ts](convex/agent/evals.ts) |
 | **AssemblyAI** (`assemblyai`) | Voice notes (iMessage + web chat) to text | [convex/adapters/assemblyai.ts](convex/adapters/assemblyai.ts) (`new AssemblyAI`, `transcribeVoiceNote`, `transcribeStoredAudio`) | [convex/agent/process.ts](convex/agent/process.ts) |
 | **Firecrawl** (`@mendable/firecrawl-js`) | Real product prices, the 6-hourly price watch, shop search for gift ideas | [convex/adapters/firecrawl.ts](convex/adapters/firecrawl.ts) (`scrapeProduct`, `scrapeListing`, `searchShops`) | [convex/agent/process.ts](convex/agent/process.ts), [convex/priceWatchRun.ts](convex/priceWatchRun.ts) |
@@ -176,7 +185,7 @@ A family chat is private, so these rules are enforced in code and covered by tes
 - **No raw identities stored.** Photon sender ids, phone numbers and emails are never written to the database. Members are keyed by `senderHash`, an HMAC with a server secret. DM space ids are sealed. Neither value ever leaves internal functions.
 - **Public queries return display names only.** The board link shows names and items, nothing else.
 - **Surprises stay secret.** A claimed gift is hidden from the person it's for, on the board and in the agent's replies. Secret Santa pairs are only shown through each person's own private reveal link.
-- **`@elf stop` and `@elf forget me` are handled in code before any AI runs.** "Forget me" deletes what the group stored about that person: their wishlist, facts and gift ideas.
+- **`@elf stop` and `@elf forget me` are handled in code before any AI runs.** "Forget me" deletes what the group stored about that person: their wishlist, facts (also their Supermemory namespace), gift ideas and message text.
 - **Quiet hours.** Proactive messages, such as price drops, wait until morning in the group's time zone.
 - **Money is never AI math.** The model passes the amount as text; `convex/lib/money.ts` parses it into integer cents, and code formats every number in a reply.
 - **Error reports stay lean.** Sentry gets ids as tags, never chat text; errors that could hold user data are sent as their type only.
@@ -184,7 +193,6 @@ A family chat is private, so these rules are enforced in code and covered by tes
 
 ## Roadmap
 
-- **Supermemory:** long-term memory per person (sizes, likes, allergies) that lasts across seasons.
 - **WorkOS AuthKit:** admin sign-in for the board (rename group, change currency, remove items).
 - **Composio:** sync events to Google Calendar and send reminder emails.
 - **Revyl:** AI-driven mobile and web tests of the board in CI.

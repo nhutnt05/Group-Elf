@@ -2,27 +2,28 @@
 
 - **Project:** GroupElf
 - **Event:** Build Break
-- **What it does:** A holiday assistant for family iMessage group chats that turns messages, links and voice notes into a live shared board of wishlists, price drops, Secret Santa, shared expenses and events, with a public "Try it now" web chat for people without an iPhone. Measured (docs/validation.md): the agent picked the right action for 40/40 English and Vietnamese test messages with 0 invented amounts; settle-up passed on 10,000/10,000 random families with 0 cents lost and needs 45% fewer payments; text replies p50 2.8 s on dev.
+- **What it does:** A holiday assistant for family iMessage group chats that turns messages, links and voice notes into a live shared board of wishlists, price drops, Secret Santa, shared expenses and events, with a public "Try it now" web chat for people without an iPhone. Measured (docs/validation.md): the agent picked the right action for 44/44 English and Vietnamese test messages with 0 invented amounts; settle-up passed on 10,000/10,000 random families with 0 cents lost and needs 45% fewer payments; text replies p50 2.8 s on dev.
 - **Live app:** https://group-elf.vercel.app
 - **Repo:** https://github.com/nhutnt05/Group-Elf
 - **Frontend:** Vercel (static Vite build)
 - **Convex deployment:** production (adventurous-platypus-895)
 - **Components:** @convex-dev/rate-limiter
-- **Partner stack:** convex, firecrawl, treg, photon, mastra, assemblyai, sentry, anchorbrowser
+- **Partner stack:** convex, firecrawl, treg, photon, mastra, assemblyai, supermemory, sentry, anchorbrowser
 - **Convex features:** schema, tables, indexes, queries, mutations, actions, HTTP actions, crons, scheduled functions, file storage, realtime queries, registered component
 - **Auth:** none
 - **AI models:** mastra/anthropic/claude-haiku-5.5 (agent, through the Mastra gateway; claude-opus-5.5 before 2026-12-20; `anthropic/…` models can also run direct or through an Anthropic-format relay), assemblyai-stt-3-7 (voice notes), replicate.image-gen.flux-schnell (Wrapped card, through Treg)
 - **Started:** 2026-12-19T04:39:47Z
-- **Last updated:** 2026-12-20T16:00:00Z
+- **Last updated:** 2026-12-22T04:55:44Z
 
 ## Partner evidence
 
 - **Convex:** backend, schema, webhook, scheduler, crons, live board queries, rate-limiter component (`convex/schema.ts`, `convex/http.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `src/pages/BoardPage.tsx`)
 - **Firecrawl:** reads product pages and shop search pages for real prices, price watch and gift ideas (`convex/adapters/firecrawl.ts`, `convex/priceWatchRun.ts`, `convex/agent/process.ts`)
 - **Treg:** generates the "Family Wrapped" card image with `flux-schnell` (`convex/lib/treg.ts`, `convex/adapters/treg.ts`, `convex/wrappedRun.ts`)
-- **Photon:** receives iMessage group and DM webhooks and sends replies with `spectrum-ts` (`convex/adapters/photonWebhook.ts`, `convex/adapters/photon.ts`, `convex/outboxSend.ts`)
-- **Mastra:** the agent that turns a chat message into one tool call (`convex/agent/mastra.ts`, `convex/agent/process.ts`)
+- **Photon:** receives iMessage group and DM webhooks, sends replies and shows "typing…" while the agent works, with `spectrum-ts` (`convex/webhooks/photon.ts`, `convex/adapters/photon.ts`, `convex/outboxSend.ts`)
+- **Mastra:** the agent that turns a chat message into one tool call, registered on a `Mastra` instance (`convex/agent/mastra.ts`, `convex/agent/process.ts`)
 - **AssemblyAI:** transcribes voice notes from iMessage and the web chat (`convex/adapters/assemblyai.ts`)
+- **Supermemory:** remembers facts per family member (sizes, allergies, likes) for wish heads-ups and gift ideas; "forget me" deletes the member's namespace. Wired in, off until `SUPERMEMORY_API_KEY` is set; local facts are used until then (`convex/adapters/supermemory.ts`, `convex/memories.ts`, `convex/agent/process.ts`)
 - **Sentry:** error capture in Node actions and the web app, ids only (`convex/adapters/sentry.ts`, `src/instrument.ts`)
 - **Anchor Browser:** fallback page reader when Firecrawl can't price a page (`convex/adapters/anchor.ts`)
 
@@ -114,3 +115,26 @@ elf handles (wishlists, shared costs, voice notes, gift ideas, Secret Santa,
 plans) with an example message each; tapping one puts it in the live chat
 (`src/pages/Landing.tsx`, `src/try/tryEvent.ts`). The demo video now has a
 voice-over and plays with sound (`public/demo/`, `src/components/WatchDemo.tsx`).
+
+### 2026-12-22 - b60ff4c, 10d3346
+Made the partner code visible to the judges: tests moved to `tests/`, the agent
+eval runs as a local script, partner adapters live in `convex/adapters/`, and the
+agent is registered on a `Mastra` instance. Full 40-case eval on Claude Haiku 5.5:
+40/40 right tool, 0 invented amounts; the numbers are now in the pitch
+(`convex/agent/mastra.ts`, `scripts/eval/evals.ts`, `docs/validation.md`).
+
+### 2026-12-22 - c8ca30f
+Supermemory: "@elf remember Mom is allergic to wool" and "what size does Dad
+wear?" (`rememberFact`, `recallFacts`), one namespace per member, heads-ups written
+by code when a new wish clashes with an allergy or size, gift ideas use the
+recalled facts, and "forget me" deletes the namespace. A consent message and
+numbers-only counts for a family pilot. Eval now 44 cases: 44/44 right tool
+(`convex/adapters/supermemory.ts`, `convex/memories.ts`, `convex/lib/facts.ts`,
+`convex/pilot.ts`, `scripts/pilot-stats.ts`, `docs/pilot.md`).
+
+### 2026-12-22 - working tree
+"@elf …" in an iMessage group shows Photon's typing indicator while the agent
+works (best effort, never delays the reply). The privacy and welcome notices now
+say that group messages and voice notes are stored. Webhook and gRPC shim moved
+out of `convex/adapters/` (`convex/adapters/photon.ts`, `convex/agent/process.ts`,
+`convex/lib/notices.ts`, `convex/webhooks/photon.ts`).

@@ -12,13 +12,13 @@ export function welcomeNotice(link: string, locale: Locale = "en"): string {
     return [
       "👋 Chào cả nhà, mình là GroupElf! Mình ghi wishlist, chi tiêu chung và lịch hẹn của nhóm lên một bảng chung:",
       link,
-      "Mình lưu: tên hiển thị, wishlist, khoản chi, sự kiện, vài ghi chú ngắn. Không lưu số điện thoại hay chat khác.",
+      "Mình lưu: tên hiển thị, tin nhắn và tin nhắn thoại trong nhóm này, wishlist, khoản chi, sự kiện, vài ghi chú (size, dị ứng). Không lưu số điện thoại hay chat khác.",
       "Lệnh: @elf dừng · @elf bật · @elf xoá tôi · @elf privacy",
     ].join("\n");
   return [
     "👋 Hi everyone, I'm GroupElf! I keep the group's wishlists, shared expenses and plans on one live board:",
     link,
-    "I store display names, wishlists, expenses, events and a few short notes. Never phone numbers or other chats.",
+    "I store display names, this group's messages and voice notes, wishlists, expenses, events and a few notes (sizes, allergies). Never phone numbers or other chats.",
     "Commands: @elf stop · @elf start · @elf forget me · @elf privacy",
   ].join("\n");
 }
@@ -26,12 +26,12 @@ export function welcomeNotice(link: string, locale: Locale = "en"): string {
 export function privacyNotice(link?: string, locale: Locale = "en"): string {
   if (locale === "vi")
     return [
-      "🔒 GroupElf lưu: tên hiển thị, wishlist, khoản chi, sự kiện, vài ghi chú ngắn. Không bao giờ lưu số điện thoại hay chat khác.",
+      "🔒 GroupElf lưu: tên hiển thị, tin nhắn và tin nhắn thoại trong nhóm này, wishlist, khoản chi, sự kiện, vài ghi chú (size, dị ứng). Khi trả lời, AI đọc tin nhắn đó và vài tin gần nhất. Không bao giờ lưu số điện thoại hay chat khác.",
       "@elf dừng = mình im lặng · @elf bật = bật lại · @elf xoá tôi = xoá dữ liệu của bạn",
       ...(link ? [link] : []),
     ].join("\n");
   return [
-    "🔒 GroupElf stores display names, wishlists, expenses, events and a few short notes. Never phone numbers or other chats.",
+    "🔒 GroupElf stores display names, this group's messages and voice notes, wishlists, expenses, events and a few notes (sizes, allergies). When it answers, an AI reads that message and a few recent ones. Never phone numbers or other chats.",
     "@elf stop = I go quiet · @elf start = I'm back · @elf forget me = erase your data",
     ...(link ? [link] : []),
   ].join("\n");

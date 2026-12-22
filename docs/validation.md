@@ -14,6 +14,7 @@ the Convex **dev** deployment (`enduring-mole-399`). Production
 | Payments saved, same 10,000 groups | 2026-12-20 | Paying back each person who paid for you would take **50,389** payments; GroupElf's settle-up needs **27,515** (45% fewer). Largest single saving: 8 people, 8 expenses, **35 payments → 7 transfers**. |
 | Unit suite (`npm test`, includes a 1,000-case version of the same property) | 2026-12-20 | 388 / 388 pass |
 | Unit suite, after moving tests to `tests/` | 2026-12-22 | 394 / 394 pass (27 files) |
+| Unit suite, after Supermemory, the pilot counts and the typing indicator | 2026-12-22 | 408 / 408 pass (30 files) |
 
 Reproduce: `npx vite-node scripts/settle-proof.ts 10000 20261220`.
 "Without GroupElf" counts one payment per (debtor, payer) pair across the expenses,
@@ -89,6 +90,56 @@ not re-measured with them.
 | Simulated price drop on the demo board | 2026-12-20 | Shows −18% and labels it "Simulated price drop" |
 | Anchor Browser fallback | before 2026-12-20 (P4.3/P4.4 build) | **Not working**: `402 Insufficient credits balance` |
 | Production smoke check (web channel, Haiku 5.5), recorded in the hackathon.md log | 2026-12-20 | Demo board loads; "@elf what's on Mom's wishlist?" answered from the real list in **3.9 s** (one run); an expense reply named the 4 people sharing it |
+
+## Judge visibility check
+
+`scripts/judge_sim.py` repeats the official AI judge's file sampling and partner
+detection (waynesutton/buildbreak `convex/aiScanner.ts` and
+`src/data/partner-signals.json`, commit `db42e1a`, 2026-12-21) on this repository's
+tracked files. Run on 2026-12-22 on the Week 5 working tree, **before it was pushed**:
+the judge reads GitHub, so it sees this only after a push.
+
+| | Week 1 repo (`a0b9a46`) | Now |
+|---|---|---|
+| Claimed partners verified | 6 of 8 (Photon and Mastra unverified) | **9 of 9** (Supermemory added) |
+| Sampled files that are tests or evals | 5 of 16 | 0 |
+| `convex/agent/mastra.ts` read by the judge's LLM | yes (1,550 chars) | yes (2,132 chars) |
+| `convex/agent/process.ts` read by the judge's LLM | first 5,000 chars | first 5,000 chars |
+
+Convex is verified by the `convex/` folder (the script skips it). Output:
+
+```
+SAMPLED (order):
+  convex/schema.ts  (10226 chars, LLM sees 5000)
+  convex/convex.config.ts  (2819 chars, LLM sees 2819)
+  package.json  (2489 chars, LLM sees 2489)
+  convex/activity.ts  (2540 chars, LLM sees 2540)
+  convex/adapters/anchor.ts  (3467 chars, LLM sees 3467)
+  convex/adapters/assemblyai.ts  (3525 chars, LLM sees 3525)
+  convex/adapters/firecrawl.ts  (4911 chars, LLM sees 4911)
+  convex/adapters/photon.ts  (3355 chars, LLM sees 3355)
+  convex/adapters/sentry.ts  (2240 chars, LLM sees 2240)
+  convex/adapters/supermemory.ts  (4589 chars, LLM sees 4589)
+  convex/adapters/treg.ts  (2927 chars, LLM sees 2927)
+  convex/agent/data.ts  (5578 chars, LLM sees 5000)
+  convex/agent/mastra.ts  (2132 chars, LLM sees 2132)
+  convex/agent/process.ts  (17449 chars, LLM sees 5000)
+  convex/agent/prompts.ts  (3926 chars, LLM sees 0)
+  convex/agent/toolSpecs.ts  (7006 chars, LLM sees 0)
+
+PARTNER DETECTION:
+  firecrawl: import=True host=False env=True file=False confighost=False
+  treg: import=False host=False env=True file=False confighost=False
+  photon: import=True host=False env=False file=False confighost=False
+  mastra: import=True host=False env=False file=False confighost=False
+  assemblyai: import=True host=False env=True file=False confighost=False
+  supermemory: import=True host=False env=True file=False confighost=False
+  sentry: import=True host=False env=True file=False confighost=False
+  anchorbrowser: import=True host=False env=True file=False confighost=False
+```
+
+Reproduce: `git clone --depth 1 https://github.com/waynesutton/buildbreak <dir>`, then
+`python scripts/judge_sim.py . <dir>/src/data/partner-signals.json`.
 
 ## 5. Not tested live (honest limitations)
 

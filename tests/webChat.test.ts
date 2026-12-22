@@ -85,6 +85,10 @@ describe("webChat", () => {
     const feed = await t.query(api.webChat.feed, {});
     expect(feed!.entries).toHaveLength(1);
     expect(feed!.entries[0]).toMatchObject({ from: "member", name: "Emma", pending: true, voice: false });
+    // No Photon "typing…" for the web group: it has no iMessage chat.
+    const c = await t.mutation(internal.agent.data.begin, { messageId: msgs[0]._id });
+    expect(c).not.toBeNull();
+    expect(c!.typingSpaceId).toBeUndefined();
   });
 
   test("same clientMessageId twice → one message", async () => {

@@ -9,6 +9,7 @@ import { fail, ok, type ToolResult } from "../activity";
 import { transcribeStoredAudio, transcribeVoiceNote } from "../adapters/assemblyai";
 import { scrapeListingWithBrowser, scrapeProductWithBrowser } from "../adapters/anchor";
 import { scrapeListing, scrapeProduct, searchShops } from "../adapters/firecrawl";
+import { setTyping } from "../adapters/photon";
 import { captureError } from "../adapters/sentry";
 import { recallRemote, rememberRemote } from "../adapters/supermemory";
 import { cleanFact, mergeFacts, warningNote, wishWarnings } from "../lib/facts";
@@ -16,7 +17,7 @@ import { avoidTerms, findIdeas, findIdeasInShops, type Idea, likeTerms, SHOP_SEA
 import { agentErrorNotice, voiceFallback } from "../lib/notices";
 import { describeProduct, isHttpUrl, type ScrapeResult, toCheckRecord } from "../lib/product";
 import { shouldRespond } from "../lib/respond";
-import { truncateReply } from "../lib/text";
+import { mentionsElf, truncateReply } from "../lib/text";
 import { buildAgent, type Executors, MAX_STEPS } from "./mastra";
 import { buildPrompt } from "./prompts";
 import { quotedFrom } from "./toolSpecs";
@@ -118,6 +119,11 @@ export const run = internalAction({
       await ctx.runMutation(internal.agent.data.finish, { messageId, status: "ignored" });
       return null;
     }
+
+    // "@elf …" in an iMessage group: show "typing…" while the agent works
+    // (docs/03 §2). Only when addressed: unaddressed messages may get no reply.
+    const typingIn = c.typingSpaceId && mentionsElf(text) ? c.typingSpaceId : undefined;
+    if (typingIn) await setTyping(typingIn, true);
 
     // A product link (docs/03 §4): read the page first so the agent can name
     // the item, and the new wish starts with a price. Firecrawl's 6 h cache
@@ -322,6 +328,8 @@ export const run = internalAction({
       const reply = santaDrawn || codeReplied ? undefined : agentErrorNotice(c.group.locale, calls.some((x) => x.ok));
       await ctx.runMutation(internal.agent.data.finish, { messageId, status: "failed", reply });
     }
+    // The reply is already queued in the outbox; it lands a moment later.
+    if (typingIn) await setTyping(typingIn, false);
     return null;
   },
 });

@@ -270,6 +270,7 @@ describe("agent begin / finish", () => {
 
     const c = await t.mutation(internal.agent.data.begin, { messageId: msg._id });
     expect(c).toMatchObject({ speaker: "Linh", text: "@elf I paid 100k for flowers", group: { currency: "VND", locale: "vi" } });
+    expect(c!.typingSpaceId).toBe(SPACE); // iMessage group: "typing…" goes to this chat
     expect(c!.members.map((m) => m.displayName)).toEqual(["Linh", "Minh", "Mom"]);
     expect(c!.recent.map((r) => r.speaker)).toEqual(["Linh", "Minh", "Mom"]);
     expect(await t.mutation(internal.agent.data.begin, { messageId: msg._id })).toBeNull(); // already processing
