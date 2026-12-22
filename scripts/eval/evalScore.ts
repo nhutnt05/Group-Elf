@@ -1,5 +1,5 @@
 // Scoring for one eval case (docs/03 §1.5). Pure, unit tested.
-import { isSelf, normalizeName } from "../lib/members";
+import { isSelf, normalizeName } from "../../convex/lib/members";
 
 export type EvalCase = { tool: string; args?: Record<string, string>; ask?: boolean };
 export type EvalCall = { name: string; args: Record<string, unknown> };

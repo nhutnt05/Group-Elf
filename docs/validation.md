@@ -19,7 +19,7 @@ which is how a group settles when nobody nets the debts.
 
 ## 2. Agent: right action, no invented money
 
-`npm run eval` runs the 38 cases in `convex/agent/evals.json` (19 English, 19 Vietnamese)
+`npm run eval` runs the 38 cases in `scripts/eval/evals.json` (19 English, 19 Vietnamese)
 against the real model through the Mastra gateway.
 Tools are stubs during the eval; it scores which tool the model picked, its arguments,
 and whether every amount it passed is copied from the message.
@@ -33,7 +33,7 @@ and whether every amount it passed is copied from the message.
 | Single case en01 | 2026-12-19 | Right tool, right arguments, money quoted |
 
 Scoring fix found during this run: a case whose model call failed used to count as right
-when the expected action was "none". `convex/agent/evals.ts` now scores every failed call
+when the expected action was "none". `scripts/eval/evals.ts` now scores every failed call
 as wrong and reports `errors`. The Opus numbers above count only the 29 cases that ran
 without an error.
 

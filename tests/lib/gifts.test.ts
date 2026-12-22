@@ -12,8 +12,8 @@ import {
   readListing,
   searchQueries,
   SHOP_SEARCH,
-} from "./gifts";
-import type { ScrapeResult } from "./product";
+} from "../../convex/../convex/lib/gifts";
+import type { ScrapeResult } from "../../convex/../convex/lib/product";
 
 const page = (title: string, priceMinor?: number, extra: { inStock?: boolean } = {}): ScrapeResult => ({
   ok: true,

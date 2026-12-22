@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import * as fc from "fast-check";
-import { shouldNotify } from "./priceRule";
+import { shouldNotify } from "../../convex/../convex/lib/priceRule";
 
 describe("shouldNotify", () => {
   test("drop of exactly 5% notifies", () => {

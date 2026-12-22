@@ -1,5 +1,5 @@
 // Treg model gateway (docs/03 §9c). Pure helpers; the HTTP call is in
-// integrations/treg.ts. Docs read 2026-12-20:
+// adapters/treg.ts. Docs read 2026-12-20:
 //   https://treg.to/docs: base "https://treg.to"; "Prefix any catalogued endpoint id with `/call/`";
 //     "Authenticated requests carry `X-Treg-Token: <token>`"; "You make the real upstream
 //     request — the provider's own path, its own parameters, its own response."

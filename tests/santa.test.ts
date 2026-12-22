@@ -1,11 +1,11 @@
 // P4.2 — Secret Santa: draw, privacy of the announcement, inbound-first DM reveal.
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { api, internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
-import { senderHash } from "./lib/crypto";
-import { isSantaRequest } from "./lib/text";
-import schema from "./schema";
+import { api, internal } from "../convex/_generated/api";
+import type { Id } from "../convex/_generated/dataModel";
+import { senderHash } from "../convex/lib/crypto";
+import { isSantaRequest } from "../convex/lib/text";
+import schema from "../convex/schema";
 import { modules } from "./test.setup";
 
 const SECRET = "test-sender-hash-secret";

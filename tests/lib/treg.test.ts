@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { WRAPPED_PROMPT, pollId, readTask, wrappedBody } from "./treg";
+import { WRAPPED_PROMPT, pollId, readTask, wrappedBody } from "../../convex/../convex/lib/treg";
 
 describe("treg helpers", () => {
   test("the picture prompt asks for no text or numbers", () => {

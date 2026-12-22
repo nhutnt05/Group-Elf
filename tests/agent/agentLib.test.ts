@@ -1,9 +1,9 @@
 // Pure parts of the agent: prompt, tool contracts, money guard, eval scoring, eval set shape.
 import { describe, expect, test } from "vitest";
-import data from "./evals.json";
-import { argMatches, scoreCase } from "./evalScore";
-import { SYSTEM_PROMPT, buildPrompt } from "./prompts";
-import { TOOL_NAMES, TOOL_SPECS, quotedFrom } from "./toolSpecs";
+import data from "../../scripts/eval/evals.json";
+import { argMatches, scoreCase } from "../../scripts/eval/evalScore";
+import { SYSTEM_PROMPT, buildPrompt } from "../../convex/agent/prompts";
+import { TOOL_NAMES, TOOL_SPECS, quotedFrom } from "../../convex/agent/toolSpecs";
 
 describe("buildPrompt (docs/03 §1.2)", () => {
   test("has group, members with aliases, speaker, recent messages, links and the message", () => {

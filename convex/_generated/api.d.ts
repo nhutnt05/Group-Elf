@@ -9,9 +9,15 @@
  */
 
 import type * as activity from "../activity.js";
+import type * as adapters_anchor from "../adapters/anchor.js";
+import type * as adapters_assemblyai from "../adapters/assemblyai.js";
+import type * as adapters_firecrawl from "../adapters/firecrawl.js";
+import type * as adapters_grpcPeers from "../adapters/grpcPeers.js";
+import type * as adapters_photon from "../adapters/photon.js";
+import type * as adapters_photonWebhook from "../adapters/photonWebhook.js";
+import type * as adapters_sentry from "../adapters/sentry.js";
+import type * as adapters_treg from "../adapters/treg.js";
 import type * as agent_data from "../agent/data.js";
-import type * as agent_evalScore from "../agent/evalScore.js";
-import type * as agent_evals from "../agent/evals.js";
 import type * as agent_mastra from "../agent/mastra.js";
 import type * as agent_process from "../agent/process.js";
 import type * as agent_prompts from "../agent/prompts.js";
@@ -26,14 +32,6 @@ import type * as expenses from "../expenses.js";
 import type * as gifts from "../gifts.js";
 import type * as groups from "../groups.js";
 import type * as http from "../http.js";
-import type * as integrations_anchor from "../integrations/anchor.js";
-import type * as integrations_assemblyai from "../integrations/assemblyai.js";
-import type * as integrations_firecrawl from "../integrations/firecrawl.js";
-import type * as integrations_grpcPeers from "../integrations/grpcPeers.js";
-import type * as integrations_photon from "../integrations/photon.js";
-import type * as integrations_photonWebhook from "../integrations/photonWebhook.js";
-import type * as integrations_sentry from "../integrations/sentry.js";
-import type * as integrations_treg from "../integrations/treg.js";
 import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_gifts from "../lib/gifts.js";
 import type * as lib_members from "../lib/members.js";
@@ -73,9 +71,15 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   activity: typeof activity;
+  "adapters/anchor": typeof adapters_anchor;
+  "adapters/assemblyai": typeof adapters_assemblyai;
+  "adapters/firecrawl": typeof adapters_firecrawl;
+  "adapters/grpcPeers": typeof adapters_grpcPeers;
+  "adapters/photon": typeof adapters_photon;
+  "adapters/photonWebhook": typeof adapters_photonWebhook;
+  "adapters/sentry": typeof adapters_sentry;
+  "adapters/treg": typeof adapters_treg;
   "agent/data": typeof agent_data;
-  "agent/evalScore": typeof agent_evalScore;
-  "agent/evals": typeof agent_evals;
   "agent/mastra": typeof agent_mastra;
   "agent/process": typeof agent_process;
   "agent/prompts": typeof agent_prompts;
@@ -90,14 +94,6 @@ declare const fullApi: ApiFromModules<{
   gifts: typeof gifts;
   groups: typeof groups;
   http: typeof http;
-  "integrations/anchor": typeof integrations_anchor;
-  "integrations/assemblyai": typeof integrations_assemblyai;
-  "integrations/firecrawl": typeof integrations_firecrawl;
-  "integrations/grpcPeers": typeof integrations_grpcPeers;
-  "integrations/photon": typeof integrations_photon;
-  "integrations/photonWebhook": typeof integrations_photonWebhook;
-  "integrations/sentry": typeof integrations_sentry;
-  "integrations/treg": typeof integrations_treg;
   "lib/crypto": typeof lib_crypto;
   "lib/gifts": typeof lib_gifts;
   "lib/members": typeof lib_members;

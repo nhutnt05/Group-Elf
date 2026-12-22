@@ -3,19 +3,19 @@
 // outbox send is a Node action that would call Photon.
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { api, internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
-import schema from "./schema";
+import { api, internal } from "../convex/_generated/api";
+import type { Id } from "../convex/_generated/dataModel";
+import schema from "../convex/schema";
 import { modules } from "./test.setup";
-import { open, senderHash } from "./lib/crypto";
-import { forgotNotice, pausedNotice, resumedNotice } from "./lib/notices";
+import { open, senderHash } from "../convex/lib/crypto";
+import { forgotNotice, pausedNotice, resumedNotice } from "../convex/lib/notices";
 
 const PAUSED_NOTICE = pausedNotice("en");
 const RESUMED_NOTICE = resumedNotice("en");
 const FORGOT_NOTICE = forgotNotice("en");
-import { computeBalances, settleUp } from "./lib/settle";
-import { spectrumSignature } from "./lib/spectrumSignature";
-import { MAX_ATTEMPTS } from "./outbox";
+import { computeBalances, settleUp } from "../convex/lib/settle";
+import { spectrumSignature } from "../convex/lib/spectrumSignature";
+import { MAX_ATTEMPTS } from "../convex/outbox";
 
 const HASH_SECRET = "test-sender-hash-secret";
 const WEBHOOK_SECRET = "test-webhook-secret";

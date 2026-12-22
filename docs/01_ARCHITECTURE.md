@@ -72,10 +72,11 @@ groupelf/
     messages.ts  groups.ts  wishlist.ts  expenses.ts  events.ts  santa.ts
     priceWatch.ts  outbox.ts  board.ts  admin.ts  demo.ts
     agent/process.ts  agent/mastra.ts  agent/tools.ts  agent/prompts.ts
-    integrations/photon.ts  integrations/assemblyai.ts  integrations/firecrawl.ts
-    integrations/supermemory.ts  integrations/composio.ts
+    adapters/photon.ts  adapters/assemblyai.ts  adapters/firecrawl.ts
+    adapters/supermemory.ts  adapters/composio.ts
     lib/money.ts  lib/settle.ts  lib/santa.ts  lib/priceRule.ts  lib/text.ts
-    lib/*.test.ts
+  tests/  (vitest + convex-test; kept out of convex/)
+  scripts/eval/  (agent eval, run locally)
   bridge/  (only if gates G1/G2/G4 fail)
   web/  src/{routes,components,lib}
   docs/

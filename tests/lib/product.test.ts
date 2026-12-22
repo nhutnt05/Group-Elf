@@ -7,7 +7,7 @@ import {
   type ScrapeResult,
   scrapeWithFallback,
   toCheckRecord,
-} from "./product";
+} from "../../convex/../convex/lib/product";
 
 describe("normalizeProduct", () => {
   test("parses the price text with money.ts (VND)", () => {

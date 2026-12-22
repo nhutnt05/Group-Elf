@@ -6,8 +6,8 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { env, internalAction } from "./_generated/server";
 import { open } from "./lib/crypto";
-import { sendText } from "./integrations/photon";
-import { captureError } from "./integrations/sentry";
+import { sendText } from "./adapters/photon";
+import { captureError } from "./adapters/sentry";
 
 export const send = internalAction({
   args: { outboxId: v.id("outbox") },

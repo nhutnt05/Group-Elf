@@ -43,10 +43,10 @@ out of credits right now).
 
 **7. Which partners are in real code paths?**
 Convex (everything, plus the rate-limiter component), Photon `spectrum-ts`
-(`convex/integrations/photonWebhook.ts`, `convex/outboxSend.ts`), Mastra
-(`convex/agent/mastra.ts`), AssemblyAI (`convex/integrations/assemblyai.ts`), Firecrawl
-(`convex/integrations/firecrawl.ts`), Anchor Browser (`convex/integrations/anchor.ts`),
-Treg (`convex/integrations/treg.ts`), Sentry (`convex/integrations/sentry.ts`, `src/instrument.ts`). Supermemory, WorkOS and Composio are
+(`convex/adapters/photonWebhook.ts`, `convex/outboxSend.ts`), Mastra
+(`convex/agent/mastra.ts`), AssemblyAI (`convex/adapters/assemblyai.ts`), Firecrawl
+(`convex/adapters/firecrawl.ts`), Anchor Browser (`convex/adapters/anchor.ts`),
+Treg (`convex/adapters/treg.ts`), Sentry (`convex/adapters/sentry.ts`, `src/instrument.ts`). Supermemory, WorkOS and Composio are
 planned and not wired.
 
 **8. What doesn't work yet?**

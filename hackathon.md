@@ -18,13 +18,13 @@
 ## Partner evidence
 
 - **Convex:** backend, schema, webhook, scheduler, crons, live board queries, rate-limiter component (`convex/schema.ts`, `convex/http.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `src/pages/BoardPage.tsx`)
-- **Firecrawl:** reads product pages and shop search pages for real prices, price watch and gift ideas (`convex/integrations/firecrawl.ts`, `convex/priceWatchRun.ts`, `convex/agent/process.ts`)
-- **Treg:** generates the "Family Wrapped" card image with `flux-schnell` (`convex/lib/treg.ts`, `convex/integrations/treg.ts`, `convex/wrappedRun.ts`)
-- **Photon:** receives iMessage group and DM webhooks and sends replies with `spectrum-ts` (`convex/integrations/photonWebhook.ts`, `convex/integrations/photon.ts`, `convex/outboxSend.ts`)
+- **Firecrawl:** reads product pages and shop search pages for real prices, price watch and gift ideas (`convex/adapters/firecrawl.ts`, `convex/priceWatchRun.ts`, `convex/agent/process.ts`)
+- **Treg:** generates the "Family Wrapped" card image with `flux-schnell` (`convex/lib/treg.ts`, `convex/adapters/treg.ts`, `convex/wrappedRun.ts`)
+- **Photon:** receives iMessage group and DM webhooks and sends replies with `spectrum-ts` (`convex/adapters/photonWebhook.ts`, `convex/adapters/photon.ts`, `convex/outboxSend.ts`)
 - **Mastra:** the agent that turns a chat message into one tool call (`convex/agent/mastra.ts`, `convex/agent/process.ts`)
-- **AssemblyAI:** transcribes voice notes from iMessage and the web chat (`convex/integrations/assemblyai.ts`)
-- **Sentry:** error capture in Node actions and the web app, ids only (`convex/integrations/sentry.ts`, `src/instrument.ts`)
-- **Anchor Browser:** fallback page reader when Firecrawl can't price a page (`convex/integrations/anchor.ts`)
+- **AssemblyAI:** transcribes voice notes from iMessage and the web chat (`convex/adapters/assemblyai.ts`)
+- **Sentry:** error capture in Node actions and the web app, ids only (`convex/adapters/sentry.ts`, `src/instrument.ts`)
+- **Anchor Browser:** fallback page reader when Firecrawl can't price a page (`convex/adapters/anchor.ts`)
 
 ## Log
 
@@ -32,7 +32,7 @@
 Replaced the starter chat with the GroupElf project structure and Day 1 spikes
 that check iMessage delivery through Photon, sending from a Convex Node action,
 and a Mastra agent inside Convex. Added coverage reporting
-(`convex/spikes/`, `convex/integrations/photon.ts`).
+(`convex/spikes/`, `convex/adapters/photon.ts`).
 
 ### 2026-12-19 - 0f3d6e1
 Messages from a group chat now reach the agent: signed Photon webhook, idempotent
@@ -45,8 +45,8 @@ Convex features: HTTP actions, mutations, scheduled functions
 Voice notes are transcribed with AssemblyAI before the agent runs. Product links
 are read with Firecrawl (Anchor Browser as fallback), start a price watch, and a
 6-hour cron posts price drops outside quiet hours. Convex features: actions,
-crons, file storage (`convex/integrations/assemblyai.ts`,
-`convex/integrations/firecrawl.ts`, `convex/integrations/anchor.ts`, `convex/crons.ts`).
+crons, file storage (`convex/adapters/assemblyai.ts`,
+`convex/adapters/firecrawl.ts`, `convex/adapters/anchor.ts`, `convex/crons.ts`).
 
 ### 2026-12-19 - 058aace
 Live web board at `/g/:shareToken` with wishlists, money, events and activity,
@@ -76,7 +76,7 @@ tool that never reveals claims, and expense replies now name who shares the cost
 The eval scores failed model calls as wrong; the proof pack records 38/38 right
 actions, text p50 2.8 s and voice p50 5.8 s on dev (`convex/agent/process.ts`,
 `convex/agent/data.ts`, `convex/wishlist.ts`, `convex/expenses.ts`,
-`convex/lib/notices.ts`, `convex/agent/evals.ts`, `docs/validation.md`,
+`convex/lib/notices.ts`, `scripts/eval/evals.ts`, `docs/validation.md`,
 `docs/proof/run-trace.json`).
 
 ### 2026-12-20 - 1478c3b

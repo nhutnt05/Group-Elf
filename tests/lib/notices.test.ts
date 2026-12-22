@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { agentErrorNotice, boardLink, privacyNotice, welcomeNotice } from "./notices";
+import { agentErrorNotice, boardLink, privacyNotice, welcomeNotice } from "../../convex/../convex/lib/notices";
 
 describe("notices", () => {
   test("boardLink joins without a double slash", () => {

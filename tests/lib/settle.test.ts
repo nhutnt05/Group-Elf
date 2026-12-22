@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import * as fc from "fast-check";
-import { type ExpenseInput, computeBalances, settleUp, splitEvenly } from "./settle";
+import { type ExpenseInput, computeBalances, settleUp, splitEvenly } from "../../convex/../convex/lib/settle";
 
 describe("splitEvenly", () => {
   test("gives leftover units to the first ids in sorted order", () => {

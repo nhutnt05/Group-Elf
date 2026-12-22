@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type WirePayload, parsePayload } from "./photonPayload";
+import { type WirePayload, parsePayload } from "../../convex/../convex/lib/photonPayload";
 
 // Shapes follow https://photon.codes/docs/webhooks/events.md (see docs/07 §6).
 function wire(content: unknown, over: Partial<{ type: string; direction: string; event: string; sender: string }> = {}) {

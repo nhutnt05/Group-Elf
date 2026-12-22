@@ -3,7 +3,7 @@ import {
   constantTimeEqual,
   spectrumSignature,
   verifySpectrumSignature,
-} from "./spectrumSignature";
+} from "../../convex/../convex/lib/spectrumSignature";
 
 const secret = "test-signing-secret";
 const body = new TextEncoder().encode('{"event":"messages","message":{"id":"m1"}}');

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import * as fc from "fast-check";
-import { deferForQuietHours, isQuiet, localClock } from "./quietHours";
+import { deferForQuietHours, isQuiet, localClock } from "../../convex/../convex/lib/quietHours";
 
 const HCM = "Asia/Ho_Chi_Minh"; // UTC+7, no DST
 const at = (iso: string) => new Date(iso).getTime();

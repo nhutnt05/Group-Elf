@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import * as fc from "fast-check";
-import { MAX_MINOR, formatAmount, parseAmount } from "./money";
+import { MAX_MINOR, formatAmount, parseAmount } from "../../convex/../convex/lib/money";
 
 const vnd = (s: string) => parseAmount(s, "VND", 0);
 const usd = (s: string) => parseAmount(s, "USD", 2);

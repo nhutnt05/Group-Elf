@@ -11,7 +11,7 @@
 //     "To look up an existing conversation by its chat GUID, use space.get(id)"
 //   @spectrum-ts/convex README (npm): sends use gRPC from a Node action and
 //     need the gRPC peers marked external in convex.json, plus a file that
-//     imports them (convex/integrations/grpcPeers.ts). "node.externalPackages is not
+//     imports them (convex/adapters/grpcPeers.ts). "node.externalPackages is not
 //     honoured by the anonymous local backend ... Use a cloud dev deployment
 //     to test sends."
 import { v } from "convex/values";

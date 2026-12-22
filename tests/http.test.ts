@@ -1,7 +1,7 @@
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
 import * as fc from "fast-check";
-import schema from "./schema";
+import schema from "../convex/schema";
 import { modules } from "./test.setup";
 
 describe("GET /health", () => {

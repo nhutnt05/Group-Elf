@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import * as fc from "fast-check";
-import { fromBase64Url, open, randomToken, seal, senderHash, toBase64Url } from "./crypto";
+import { fromBase64Url, open, randomToken, seal, senderHash, toBase64Url } from "../../convex/../convex/lib/crypto";
 
 const SECRET = "test-secret";
 

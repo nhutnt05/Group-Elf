@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { MIN_LANGUAGE_CONFIDENCE, VOICE_TIMEOUT_MS, readTranscript, remaining, transcriptParams } from "./voice";
-import { voiceFallback } from "./notices";
+import { MIN_LANGUAGE_CONFIDENCE, VOICE_TIMEOUT_MS, readTranscript, remaining, transcriptParams } from "../../convex/../convex/lib/voice";
+import { voiceFallback } from "../../convex/../convex/lib/notices";
 
 describe("transcriptParams (AssemblyAI docs)", () => {
   test("STT-3.7 with language detection, audio by URL", () => {

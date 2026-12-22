@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { parseWhen, tzOffsetMinutes } from "./when";
+import { parseWhen, tzOffsetMinutes } from "../../convex/../convex/lib/when";
 
 const HCM = "Asia/Ho_Chi_Minh";
 const NOW = new Date("2026-12-19T05:00:00Z").getTime(); // Sat 19 Dec 2026, 12:00 ICT

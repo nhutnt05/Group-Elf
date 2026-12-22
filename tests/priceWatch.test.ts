@@ -1,10 +1,10 @@
 // P3.2 — price watcher. Scrapers are mocked: no Firecrawl/Anchor calls here.
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
-import type { ScrapeResult } from "./lib/product";
-import schema from "./schema";
+import { internal } from "../convex/_generated/api";
+import type { Id } from "../convex/_generated/dataModel";
+import type { ScrapeResult } from "../convex/lib/product";
+import schema from "../convex/schema";
 import { modules } from "./test.setup";
 
 // The mocked scrapers. Each test sets what the "store page" says.
@@ -12,8 +12,8 @@ const scrapers = vi.hoisted(() => ({
   firecrawl: vi.fn<(...a: unknown[]) => Promise<ScrapeResult>>(),
   anchor: vi.fn<(...a: unknown[]) => Promise<ScrapeResult>>(),
 }));
-vi.mock("./integrations/firecrawl", () => ({ scrapeProduct: scrapers.firecrawl }));
-vi.mock("./integrations/anchor", () => ({ scrapeProductWithBrowser: scrapers.anchor }));
+vi.mock("../convex/adapters/firecrawl", () => ({ scrapeProduct: scrapers.firecrawl }));
+vi.mock("../convex/adapters/anchor", () => ({ scrapeProductWithBrowser: scrapers.anchor }));
 
 const newT = () => convexTest(schema, modules);
 type T = ReturnType<typeof newT>;

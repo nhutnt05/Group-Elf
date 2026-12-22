@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { INTENT_THRESHOLD, intentScore, shouldRespond } from "./respond";
+import { INTENT_THRESHOLD, intentScore, shouldRespond } from "../../convex/../convex/lib/respond";
 
 const text = (t: string) => ({ kind: "text" as const, text: t, urls: [] });
 

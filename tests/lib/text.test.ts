@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import * as fc from "fast-check";
-import { MAX_REPLY_CHARS, extractUrls, mentionsElf, parseCommand, truncateReply } from "./text";
+import { MAX_REPLY_CHARS, extractUrls, mentionsElf, parseCommand, truncateReply } from "../../convex/../convex/lib/text";
 
 describe("extractUrls", () => {
   test("finds links and drops trailing punctuation", () => {

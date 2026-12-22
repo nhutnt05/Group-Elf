@@ -3,8 +3,8 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
-import { captureError } from "./integrations/sentry";
-import { generateWrappedImage } from "./integrations/treg";
+import { captureError } from "./adapters/sentry";
+import { generateWrappedImage } from "./adapters/treg";
 
 export const generate = internalAction({
   args: { groupId: v.id("groups"), requestKey: v.string() },

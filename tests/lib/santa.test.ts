@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import * as fc from "fast-check";
-import { MAX_ATTEMPTS, SantaImpossible, cryptoRng, drawDerangement } from "./santa";
+import { MAX_ATTEMPTS, SantaImpossible, cryptoRng, drawDerangement } from "../../convex/../convex/lib/santa";
 
 // Small deterministic RNG for tests (mulberry32).
 function seeded(seed: number) {

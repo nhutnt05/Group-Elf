@@ -1,8 +1,8 @@
 // P4.1 — public board queries: privacy contract and surprise protection.
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { api, internal } from "./_generated/api";
-import schema from "./schema";
+import { api, internal } from "../convex/_generated/api";
+import schema from "../convex/schema";
 import { modules } from "./test.setup";
 
 const newT = () => convexTest(schema, modules);

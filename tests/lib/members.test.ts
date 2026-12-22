@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { displayNameFrom, isSelf, normalizeName, resolveMember } from "./members";
+import { displayNameFrom, isSelf, normalizeName, resolveMember } from "../../convex/../convex/lib/members";
 
 const MEMBERS = [
   { id: "linh", displayName: "Linh", aliases: [] },

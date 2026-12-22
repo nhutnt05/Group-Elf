@@ -2,9 +2,9 @@
 // list, and "@elf add 2" putting the scraped idea on the wishlist.
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
-import schema from "./schema";
+import { internal } from "../convex/_generated/api";
+import type { Id } from "../convex/_generated/dataModel";
+import schema from "../convex/schema";
 import { modules } from "./test.setup";
 
 const newT = () => convexTest(schema, modules);
@@ -101,7 +101,7 @@ describe("gifts", () => {
     await t.mutation(internal.gifts.save, { groupId: s.groupId, forMemberId: s.emma, ideas: IDEAS });
     await t.mutation(internal.gifts.save, { groupId: s.groupId, forMemberId: s.mom as Id<"members">, ideas: IDEAS });
     await t.run(async (ctx) => {
-      const { forgetMember } = await import("./members");
+      const { forgetMember } = await import("../convex/members");
       await forgetMember(ctx, s.emma);
     });
     const left = await t.run(async (ctx) => await ctx.db.query("giftIdeas").collect());

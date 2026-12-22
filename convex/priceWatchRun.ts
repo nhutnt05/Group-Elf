@@ -6,9 +6,9 @@ import { type Infer, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { type ActionCtx, internalAction } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { scrapeProductWithBrowser } from "./integrations/anchor";
-import { scrapeProduct } from "./integrations/firecrawl";
-import { captureError } from "./integrations/sentry";
+import { scrapeProductWithBrowser } from "./adapters/anchor";
+import { scrapeProduct } from "./adapters/firecrawl";
+import { captureError } from "./adapters/sentry";
 import { scrapeWithFallback, toCheckRecord } from "./lib/product";
 
 const checkResult = v.object({

@@ -255,7 +255,7 @@ Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the 
 - `SENDER_HASH_SECRET` is a Convex env var; rotate = re-identify on next message.
 
 ## 5. HTTP (`convex/http.ts`)
-- `POST /photon/webhook` (`convex/integrations/photonWebhook.ts`) — verify signature per Photon "verifying signatures" doc (raw body, timestamp freshness ≤ 5 min, HMAC, constant-time compare) → 401/400 on failure; missing `SPECTRUM_WEBHOOK_SECRET`/`SENDER_HASH_SECRET` → 500. Parse with `lib/photonPayload.ts` (unsupported events → 200, nothing stored). Hash the sender **in the httpAction** (raw id never reaches a mutation); seal a DM space id. Group → `messages.ingest`, DM → `dm.ingest`; the mutation runs **before** the 200, and a failure returns 500 so Photon retries.
+- `POST /photon/webhook` (`convex/adapters/photonWebhook.ts`) — verify signature per Photon "verifying signatures" doc (raw body, timestamp freshness ≤ 5 min, HMAC, constant-time compare) → 401/400 on failure; missing `SPECTRUM_WEBHOOK_SECRET`/`SENDER_HASH_SECRET` → 500. Parse with `lib/photonPayload.ts` (unsupported events → 200, nothing stored). Hash the sender **in the httpAction** (raw id never reaches a mutation); seal a DM space id. Group → `messages.ingest`, DM → `dm.ingest`; the mutation runs **before** the 200, and a failure returns 500 so Photon retries.
 - `GET /health` — `{ ok: true, time }`.
 
 ## 6. Crons (`convex/crons.ts`)

@@ -98,13 +98,13 @@ These are the exact files where each partner's SDK or API is called. Judges can 
 | Partner | What it does in GroupElf | Where the SDK / API is called | Called from |
 |---|---|---|---|
 | **Convex** | Database, webhook, scheduler, crons, file storage, live queries, `@convex-dev/rate-limiter` component | [convex/schema.ts](convex/schema.ts), [convex/http.ts](convex/http.ts), [convex/crons.ts](convex/crons.ts), [convex/convex.config.ts](convex/convex.config.ts), [convex/rateLimits.ts](convex/rateLimits.ts) | Everything; board reads in [src/pages/BoardPage.tsx](src/pages/BoardPage.tsx) |
-| **Photon** (`spectrum-ts`) | Receive iMessage group + DM messages; send replies; download voice-note attachments | [convex/integrations/photon.ts](convex/integrations/photon.ts) (`new Spectrum`, `sendText`, `readAttachment`); webhook in [convex/integrations/photonWebhook.ts](convex/integrations/photonWebhook.ts) + [convex/lib/spectrumSignature.ts](convex/lib/spectrumSignature.ts) | [convex/outboxSend.ts](convex/outboxSend.ts), [convex/integrations/assemblyai.ts](convex/integrations/assemblyai.ts), [convex/http.ts](convex/http.ts) |
+| **Photon** (`spectrum-ts`) | Receive iMessage group + DM messages; send replies; download voice-note attachments | [convex/adapters/photon.ts](convex/adapters/photon.ts) (`new Spectrum`, `sendText`, `readAttachment`); webhook in [convex/adapters/photonWebhook.ts](convex/adapters/photonWebhook.ts) + [convex/lib/spectrumSignature.ts](convex/lib/spectrumSignature.ts) | [convex/outboxSend.ts](convex/outboxSend.ts), [convex/adapters/assemblyai.ts](convex/adapters/assemblyai.ts), [convex/http.ts](convex/http.ts) |
 | **Mastra** (`@mastra/core`) | The agent: one message in, one typed tool call out | [convex/agent/mastra.ts](convex/agent/mastra.ts) (`Agent`, `createTool`) | [convex/agent/process.ts](convex/agent/process.ts), [convex/agent/evals.ts](convex/agent/evals.ts) |
-| **AssemblyAI** (`assemblyai`) | Voice notes (iMessage + web chat) to text | [convex/integrations/assemblyai.ts](convex/integrations/assemblyai.ts) (`new AssemblyAI`, `transcribeVoiceNote`, `transcribeStoredAudio`) | [convex/agent/process.ts](convex/agent/process.ts) |
-| **Firecrawl** (`@mendable/firecrawl-js`) | Real product prices, the 6-hourly price watch, shop search for gift ideas | [convex/integrations/firecrawl.ts](convex/integrations/firecrawl.ts) (`scrapeProduct`, `scrapeListing`, `searchShops`) | [convex/agent/process.ts](convex/agent/process.ts), [convex/priceWatchRun.ts](convex/priceWatchRun.ts) |
-| **Anchor Browser** (`anchorbrowser`) | Fallback page reader when Firecrawl can't find a price | [convex/integrations/anchor.ts](convex/integrations/anchor.ts) (`scrapeProductWithBrowser`, `scrapeListingWithBrowser`) | [convex/agent/process.ts](convex/agent/process.ts), [convex/priceWatchRun.ts](convex/priceWatchRun.ts) |
-| **Treg** (HTTP API) | "Family Wrapped" card image with `flux-schnell` | [convex/integrations/treg.ts](convex/integrations/treg.ts) (`generateWrappedImage`), request shape in [convex/lib/treg.ts](convex/lib/treg.ts) | [convex/wrappedRun.ts](convex/wrappedRun.ts) |
-| **Sentry** (`@sentry/node`, `@sentry/react`) | Error capture in Node actions and the web app; ids only, no message text | [convex/integrations/sentry.ts](convex/integrations/sentry.ts) (`captureError`), [src/instrument.ts](src/instrument.ts), [src/main.tsx](src/main.tsx) | [convex/agent/process.ts](convex/agent/process.ts), [convex/outboxSend.ts](convex/outboxSend.ts), [convex/priceWatchRun.ts](convex/priceWatchRun.ts), [convex/wrappedRun.ts](convex/wrappedRun.ts) |
+| **AssemblyAI** (`assemblyai`) | Voice notes (iMessage + web chat) to text | [convex/adapters/assemblyai.ts](convex/adapters/assemblyai.ts) (`new AssemblyAI`, `transcribeVoiceNote`, `transcribeStoredAudio`) | [convex/agent/process.ts](convex/agent/process.ts) |
+| **Firecrawl** (`@mendable/firecrawl-js`) | Real product prices, the 6-hourly price watch, shop search for gift ideas | [convex/adapters/firecrawl.ts](convex/adapters/firecrawl.ts) (`scrapeProduct`, `scrapeListing`, `searchShops`) | [convex/agent/process.ts](convex/agent/process.ts), [convex/priceWatchRun.ts](convex/priceWatchRun.ts) |
+| **Anchor Browser** (`anchorbrowser`) | Fallback page reader when Firecrawl can't find a price | [convex/adapters/anchor.ts](convex/adapters/anchor.ts) (`scrapeProductWithBrowser`, `scrapeListingWithBrowser`) | [convex/agent/process.ts](convex/agent/process.ts), [convex/priceWatchRun.ts](convex/priceWatchRun.ts) |
+| **Treg** (HTTP API) | "Family Wrapped" card image with `flux-schnell` | [convex/adapters/treg.ts](convex/adapters/treg.ts) (`generateWrappedImage`), request shape in [convex/lib/treg.ts](convex/lib/treg.ts) | [convex/wrappedRun.ts](convex/wrappedRun.ts) |
+| **Sentry** (`@sentry/node`, `@sentry/react`) | Error capture in Node actions and the web app; ids only, no message text | [convex/adapters/sentry.ts](convex/adapters/sentry.ts) (`captureError`), [src/instrument.ts](src/instrument.ts), [src/main.tsx](src/main.tsx) | [convex/agent/process.ts](convex/agent/process.ts), [convex/outboxSend.ts](convex/outboxSend.ts), [convex/priceWatchRun.ts](convex/priceWatchRun.ts), [convex/wrappedRun.ts](convex/wrappedRun.ts) |
 
 Sentry and Anchor Browser are optional: they turn on only when their key is set.
 
@@ -138,8 +138,9 @@ npm run dev                 # Convex + Vite; opens the landing page
 Open the landing page and use **Try it now** with the demo family. Check the build with:
 
 ```bash
-npm run typecheck && npm test   # type check + 391 tests
-npm run eval                    # 40-message agent eval on your dev deployment (uses your model budget)
+npm run typecheck && npm test   # type check + 394 tests (tests/)
+npm run eval                    # 40-message agent eval with your dev deployment's model + keys (uses your model budget)
+npm run eval -- --only vi       # a subset; --model provider/model to compare
 npx vite-node scripts/settle-proof.ts 10000 20261220   # 10,000-case settle-up proof
 ```
 

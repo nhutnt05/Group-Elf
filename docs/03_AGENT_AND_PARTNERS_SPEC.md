@@ -65,30 +65,30 @@ Implementation notes (Day 4 / P4.4, suggestGifts):
 - Model call fails (gateway error, budget, timeout) on a message we would answer: one short code-written note in the group's language (`agentErrorNotice`): "Couldn't do that just now, try again in a minute", or "Saved to the board, but I couldn't finish my reply" when a tool already saved something (so nobody retries into a duplicate). No note when code already replied (Secret Santa draw, gift ideas). Added Day 5.
 - After a wishlist add for a member with a conflicting fact (e.g. allergy), add a gentle warning.
 
-### 1.5 Evaluation set (`convex/agent/evals.json`, run by `npm run eval`)
-40 messages (20 EN, 20 VI; was 30, then Santa, Wrapped, gifts and getWishlist cases were added) with expected tool + args. `npm run eval` = `npx convex run agent/evals:run` on the dev deployment (its `AGENT_MODEL` + provider key; pass `'{"model":"provider/model"}'` to compare models, `'{"only":"vi"}'` for a subset). Tools are stubs; scored: correct tool, args (loose match), and money strings quoted from the message. E.g.:
+### 1.5 Evaluation set (`scripts/eval/evals.json`, run by `npm run eval`)
+40 messages (20 EN, 20 VI; was 30, then Santa, Wrapped, gifts and getWishlist cases were added) with expected tool + args. `npm run eval` = `vite-node scripts/eval/evals.ts`, run locally with the dev deployment's `AGENT_MODEL` + provider keys (shell env first, else read in memory from `npx convex env list`; values never printed). `npm run eval -- --model provider/model` compares models, `-- --only vi` runs a subset. Tools are stubs; scored: correct tool, args (loose match), and money strings quoted from the message. E.g.:
 - "Mom wants the blue scarf size M under 50 bucks" → `addWishlistItem{forMember:"Mom", title:"blue scarf", notes:"size M", budgetText:"50 bucks"}`
 - "Tao trả 1tr2 tiền gà tây" → `addExpense{amountText:"1tr2", description:"gà tây"}`
 - "lol that's so funny" (group) → `none`
 Target ≥ 90% correct tool, 100% no money invented.
 
-## 2. Photon — `convex/integrations/photon.ts`
+## 2. Photon — `convex/adapters/photon.ts`
 - Package `spectrum-ts`. Setup: `Spectrum({ providers: [imessage.config()] })`, credentials `SPECTRUM_PROJECT_ID`, `SPECTRUM_PROJECT_SECRET` (env names per Photon docs).
-- Inbound (chosen, docs/07; built Day 2 / P2.1 in `convex/integrations/photonWebhook.ts`): our own `httpAction` + `convex/lib/spectrumSignature.ts` with `SPECTRUM_WEBHOOK_SECRET`, payload mapping in `convex/lib/photonPayload.ts`; parse the JSON wire format (https://photon.codes/docs/webhooks/events.md). Not `app.webhook()` (fire-and-forget handler never runs in Convex).
+- Inbound (chosen, docs/07; built Day 2 / P2.1 in `convex/adapters/photonWebhook.ts`): our own `httpAction` + `convex/lib/spectrumSignature.ts` with `SPECTRUM_WEBHOOK_SECRET`, payload mapping in `convex/lib/photonPayload.ts`; parse the JSON wire format (https://photon.codes/docs/webhooks/events.md). Not `app.webhook()` (fire-and-forget handler never runs in Convex).
 - Inbound (fallback): bridge `for await (const [space, message] of app.messages)`.
 - Map: `space` → group (`photonSpaceId`), `message.sender?.id` → member, `message.content.type` → kind. Detect DM vs group from `space.type` (`"dm" | "group"`). `sender.id` is the E.164 phone number → hash it at once; a DM `space.id` (`any;-;+<E.164>`) also contains the phone, so it is only stored sealed (AES-GCM) as an outbox target. Content mapping: `text`; `reply` → its inner content; `richlink` → text with the url; `voice` / `attachment audio/*` → `audio`; `attachment image/*` → `image`; albums (`group`) → `image` if all items are images; everything else (reactions, typing, polls, …) is acknowledged and ignored.
-- Outbound: `convex/outboxSend.ts` (Node action) claims an `outbox` row, opens a sealed DM target, and calls `sendText` in `convex/integrations/photon.ts` (`imessage(app).space.get(id)` → `space.send(text)`; one cached `Spectrum` instance per Node process). Spectrum's gRPC peers are pinned by `convex/integrations/grpcPeers.ts` + `convex.json node.externalPackages`.
+- Outbound: `convex/outboxSend.ts` (Node action) claims an `outbox` row, opens a sealed DM target, and calls `sendText` in `convex/adapters/photon.ts` (`imessage(app).space.get(id)` → `space.send(text)`; one cached `Spectrum` instance per Node process). Spectrum's gRPC peers are pinned by `convex/adapters/grpcPeers.ts` + `convex.json node.externalPackages`.
 - Voice notes: arrive as `content.type: "voice"` (`audio/x-caf`) with an `id` (audio files sent as files: `attachment` with `audio/*`). Bytes: `imessage(app).getAttachment(id, space.phone).read()` in a Node action → Convex file storage → URL to AssemblyAI (docs/07 §1 G3).
 
-## 3. AssemblyAI — `convex/integrations/assemblyai.ts`
+## 3. AssemblyAI — `convex/adapters/assemblyai.ts`
 - Package `assemblyai`, env `ASSEMBLYAI_API_KEY`.
 - Transcribe a short audio URL (Convex storage signed URL); enable language detection (EN/VI). Timeout 30 s → reply "Couldn't hear that one 🙉, can you type it?".
 - Store transcript on the message; show 🎙️ badge + transcript on the board activity.
-- Built Day 3 / P3.1 (`convex/integrations/assemblyai.ts`, called from `agent.process`): Photon `getAttachment(id, line).read()` → `ctx.storage.store` (`messages.audioStorageId`) → `client.transcripts.transcribe({ audio: <storage URL>, speech_models: ["assemblyai-stt-3-7"], language_detection: true }, { pollingInterval: 1000, pollingTimeout: <rest of 30 s> })` → `messages.transcript` → the agent runs on the transcript (prompt marks it as a voice note). STT-3.7 lists `en` and `vi` (docs, supported-languages). The 30 s budget covers fetch + store + transcribe. Fallback reply (in the group's language, `voiceFallback(locale)`) on: timeout, AssemblyAI `error`, empty transcript, `language_confidence` < 0.5, missing key, Photon not finding the attachment. Logged in `agentRuns` with `model: "assemblyai"`.
+- Built Day 3 / P3.1 (`convex/adapters/assemblyai.ts`, called from `agent.process`): Photon `getAttachment(id, line).read()` → `ctx.storage.store` (`messages.audioStorageId`) → `client.transcripts.transcribe({ audio: <storage URL>, speech_models: ["assemblyai-stt-3-7"], language_detection: true }, { pollingInterval: 1000, pollingTimeout: <rest of 30 s> })` → `messages.transcript` → the agent runs on the transcript (prompt marks it as a voice note). STT-3.7 lists `en` and `vi` (docs, supported-languages). The 30 s budget covers fetch + store + transcribe. Fallback reply (in the group's language, `voiceFallback(locale)`) on: timeout, AssemblyAI `error`, empty transcript, `language_confidence` < 0.5, missing key, Photon not finding the attachment. Logged in `agentRuns` with `model: "assemblyai"`.
 - **CAF:** iMessage voice notes are `audio/x-caf`; AssemblyAI docs don't list CAF ("most common audio and video formats — submit your file as-is"). Sent as-is; if the live test shows "Unsupported file format", transcoding is needed (not built).
 - **🎙️ badge:** feed rows written by `wishlist.add`, `expenses.add`, `events.add` start with 🎙️ when their `sourceMessageId` is a voice note. The **transcript itself is not copied into `activity`** (changed from the line above): activity rows survive "forget me", while `messages.transcript` and the audio are deleted by it. The board can show the transcript from the message while it exists (P4.1).
 
-## 4. Firecrawl — `convex/integrations/firecrawl.ts`
+## 4. Firecrawl — `convex/adapters/firecrawl.ts`
 - Package `@mendable/firecrawl-js`, env `FIRECRAWL_API_KEY`.
 - `scrapeProduct(url)` → use JSON/structured extraction with schema `{ title, price: string, currency, inStock: boolean, imageUrl }`; parse `price` with `parseAmount`.
 - Cache by URL for 6 h (`priceSnapshots`). Respect failures: mark watch inactive after 3 consecutive failures.
@@ -101,7 +101,7 @@ Implementation notes (Day 3 / P3.2):
 - **Watcher:** `priceWatchRun.runAll` (cron, Node) → `priceWatch.due` (≤ 25 watches, oldest first) → scrape (Firecrawl → Anchor) → `priceWatch.record` (V8): snapshot with `source`, watch + item update (price, stock, image if none), `shouldNotify` with `lastNotifiedPriceMinor`, then a `proactive` outbox message (quiet hours apply; not sent while the group is paused; dedupe `price:<snapshotId>`) and a 📉/📦 activity line. Vietnamese groups get "📉 {title} cho {member} giảm còn {price} (trước {prev})". Back in stock: "📦 {title} for {member} is back in stock!".
 - **Failures:** a check with no price and no stock info counts as a failure; 3 in a row → `active = false`. A missing API key never counts. A bought/removed item turns its watch off.
 
-## 5. Supermemory — `convex/integrations/supermemory.ts` (SHOULD)
+## 5. Supermemory — `convex/adapters/supermemory.ts` (SHOULD)
 - Package `supermemory`, env `SUPERMEMORY_API_KEY`.
 - One container tag per group + member: `group:{groupId}:member:{memberId}`.
 - `rememberFact` → add memory; `recallFacts` → search top 5. Mirror into `memories` table for the board "What GroupElf knows" panel (with delete button for admins).
@@ -109,7 +109,7 @@ Implementation notes (Day 3 / P3.2):
 ## 6. WorkOS — web + `convex/auth.config.ts` (SHOULD)
 - AuthKit React (`@workos-inc/authkit-react`) + Convex auth config (or `@convex-dev/workos` if docs recommend). Admin mutations require `ctx.auth.getUserIdentity()` and an `admins` link to the group (claimed by entering a one-time code the bot sends in the chat: "@elf admin" → code).
 
-## 7. Composio — `convex/integrations/composio.ts` (COULD)
+## 7. Composio — `convex/adapters/composio.ts` (COULD)
 - Package `@composio/core`, env `COMPOSIO_API_KEY`. Admin connects Google Calendar once; `addEvent` also creates a calendar event; store `calendarEventId`.
 
 ## 8. Sentry (SHOULD, Day 4)
@@ -117,11 +117,11 @@ Implementation notes (Day 3 / P3.2):
 
 Implementation notes (Day 4 / P4.2, Sentry SDK 11.28):
 - Errors only: `tracesSampleRate: 0`, no Replay, no default integrations on node (`defaultIntegrations: false`, `enableOpenTelemetrySetup: false`), `dataCollection.userInfo: false`. Both SDKs are no-ops when the DSN is unset.
-- Node (`convex/integrations/sentry.ts`): `captureError(err, tags, {keepMessage})`. Tags are ids only (`messageId`, `groupId`, `outboxId`, `where`). For the agent and the outbox `keepMessage: false` sends only "<where> (<ErrorName>)", since provider errors can echo prompt or message text. `beforeSend` drops request/user/extra/contexts/breadcrumbs. `flush(2000)` before the action returns.
+- Node (`convex/adapters/sentry.ts`): `captureError(err, tags, {keepMessage})`. Tags are ids only (`messageId`, `groupId`, `outboxId`, `where`). For the agent and the outbox `keepMessage: false` sends only "<where> (<ErrorName>)", since provider errors can echo prompt or message text. `beforeSend` drops request/user/extra/contexts/breadcrumbs. `flush(2000)` before the action returns.
 - Web (`src/instrument.ts`, imported first in `main.tsx`; `Sentry.ErrorBoundary` around the app): URLs are scrubbed (`/g/:shareToken`, `/santa/:revealToken`, no query/hash) in events and breadcrumbs; console and input breadcrumbs dropped.
 - Env: `SENTRY_DSN`, `SENTRY_ENVIRONMENT` (Convex), `VITE_SENTRY_DSN` (Vercel).
 
-## 9a. Anchor Browser — `convex/integrations/anchor.ts` (SHOULD)
+## 9a. Anchor Browser — `convex/adapters/anchor.ts` (SHOULD)
 - Package `anchorbrowser`, env `ANCHORBROWSER_API_KEY` (header `anchor-api-key`). Free credits for every builder.
 - Used **only as a fallback** when Firecrawl returns no price, or for stores marked `needsBrowser` after 2 Firecrawl misses.
 - Call the AI web task (`POST /v1/tools/perform-web-task`) with the product URL, a prompt "extract product title, price, currency, in stock", and the same JSON schema as Firecrawl. Use `result` only when `status === "success"`; parse price with `money.ts`.
@@ -134,19 +134,19 @@ Implementation notes (Day 3 / P3.2):
 - The package imports `playwright` at top level, so `anchorbrowser` is in `convex.json` → `node.externalPackages` (installed on the server, not bundled).
 - `needsBrowser` is set after 2 Firecrawl checks in a row with no price; a Firecrawl price resets the count.
 
-## 9b. Hedra — `convex/integrations/hedra.ts` (COULD, wow feature)
+## 9b. Hedra — `convex/adapters/hedra.ts` (COULD, wow feature)
 - Hedra v3 API, model `omnihuman-15` (audio-driven character video). Async: submit job → poll `GET /v3/jobs/{id}` or webhook → store video in Convex file storage.
 - Secret Santa reveal: generate a 5–8 s "talking elf" clip saying "Psst… you're Secret Santa for {name}! Budget {budget}." Show it on `/santa/:revealToken`; text reveal shows immediately, video appears when ready (never block the reveal on Hedra).
 - Verify in the API reference whether the model accepts a still elf image + audio, and which TTS/audio input to use. Cache one clip per assignment; cap at 10 clips per round.
 
-## 9c. Treg — `convex/integrations/treg.ts` (SHOULD, Week 2)
+## 9c. Treg — `convex/adapters/treg.ts` (SHOULD, Week 2)
 - Treg is a model gateway (the Chorus entry calls model ids such as `replicate.image-gen.flux-schnell`). **Fetch https://treg.to/docs and https://treg.to/skill.md first** for the real endpoint, auth header, env var name and webhook signature scheme (Chorus verified ed25519 webhooks).
 - `wrapItUp`: code computes stats → prompt "festive illustrated holiday card, cozy, no text" → image → Convex storage. Overlay the real numbers (gifts claimed, transfers settled, events) **as HTML on the board**, never baked by the model (models misspell text/numbers).
 - Optional: one illustrative image per `suggestGifts` idea when the shop has no image.
 - Cap: 3 cards per group per day; demo group 20 per hour.
 
 Implementation notes (Day 4 / P4.3):
-- Treg has no npm SDK; `convex/integrations/treg.ts` uses plain HTTP: `POST https://treg.to/call/replicate.image-gen.flux-schnell` with header `X-Treg-Token` (env `TREG_TOKEN`, the name the Treg docs use), `Idempotency-Key`, `X-Treg-Route-Max-Cost: 0.02`, body `{input: {prompt, num_outputs: 1, aspect_ratio: "4:5", output_format: "webp"}}` (~$0.003 per image).
+- Treg has no npm SDK; `convex/adapters/treg.ts` uses plain HTTP: `POST https://treg.to/call/replicate.image-gen.flux-schnell` with header `X-Treg-Token` (env `TREG_TOKEN`, the name the Treg docs use), `Idempotency-Key`, `X-Treg-Route-Max-Cost: 0.02`, body `{input: {prompt, num_outputs: 1, aspect_ratio: "4:5", output_format: "webp"}}` (~$0.003 per image).
 - Image generation is async: poll `GET https://treg.to/tasks/{X-Treg-Call-Id}` every 2 s (≤ 90 s). **Verified with a live call on 2026-12-20:** the submit answers 201 with the Replicate prediction (`status: "processing"`) plus `x-treg-call-id`, `x-treg-cost-micro: 3000` and a JSON `x-treg-async` header; `/tasks/<call id>` answers `{call_id, state, status, response: {body}}` with the prediction as a JSON **string** in `response.body` (`output: ["https://…webp"]`). A team-scoped token needs no `X-Treg-Org`. The image URL expires, so it is copied into Convex storage at once.
 - The prompt asks for a text-free picture; the board draws the real numbers on top as HTML (`src/board/WrappedCard.tsx`).
 - No Treg webhook is used (none is documented on the pages read), so there is no signature to verify.
