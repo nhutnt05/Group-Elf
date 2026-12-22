@@ -2,6 +2,8 @@
 
 **A holiday elf that lives in your family's iMessage group chat: it turns messages, links and voice notes into one live board of wishlists, price drops, Secret Santa, shared costs and plans.**
 
+**Measured:** right action on **40 / 40** English and Vietnamese test messages with **0** invented amounts · settle-up checked on **10,000 / 10,000** random families, **0 cents lost**, **45% fewer payments** · text reply **2.8 s** p50. [How each was measured →](#measured-numbers)
+
 Built for **Build Break** (Convex). Repo: https://github.com/nhutnt05/Group-Elf
 
 > 🎬 **Demo video:** _coming soon (link will go here)_
@@ -46,7 +48,7 @@ Every number comes from a run you can repeat. How each was measured, and what wa
 | What | Result |
 |---|---|
 | Settle-up property test | **10,000 / 10,000** random families, **0 cents lost**; 45% fewer payments than paying each expense back (50,389 → 27,515) |
-| Agent eval (38 messages, EN + VI, Claude Haiku 5.5) | Right action **38 / 38**, right arguments 36 / 38, **0** invented amounts |
+| Agent eval (40 messages, EN + VI, Claude Haiku 5.5) | Right action **40 / 40**, right arguments 37 / 40, **0** invented amounts, 0 model errors |
 | Reply latency, web channel on dev (p50, n=10) | text **2.8 s**, voice note **5.8 s** (Photon delivery time not included) |
 | Tests | 391 unit/integration tests (`npm test`) |
 

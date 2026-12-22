@@ -2,7 +2,7 @@
 
 - **Project:** GroupElf
 - **Event:** Build Break
-- **What it does:** A holiday assistant for family iMessage group chats that turns messages, links and voice notes into a live shared board of wishlists, price drops, Secret Santa, shared expenses and events, with a public "Try it now" web chat for people without an iPhone.
+- **What it does:** A holiday assistant for family iMessage group chats that turns messages, links and voice notes into a live shared board of wishlists, price drops, Secret Santa, shared expenses and events, with a public "Try it now" web chat for people without an iPhone. Measured (docs/validation.md): the agent picked the right action for 40/40 English and Vietnamese test messages with 0 invented amounts; settle-up passed on 10,000/10,000 random families with 0 cents lost and needs 45% fewer payments; text replies p50 2.8 s on dev.
 - **Live app:** https://group-elf.vercel.app
 - **Repo:** https://github.com/nhutnt05/Group-Elf
 - **Frontend:** Vercel (static Vite build)

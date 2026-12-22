@@ -1,9 +1,10 @@
 # Validation record
 
 What was tested, when, on what, and what came out. Every number here was measured;
-anything not measured says so. Deployment: Convex **dev** (`enduring-mole-399`).
-The production deployment exists but has not been deployed or configured yet, so
-**nothing below was measured on production**.
+anything not measured says so. Unless a row says otherwise, measurements were made on
+the Convex **dev** deployment (`enduring-mole-399`). Production
+(`adventurous-platypus-895`, behind https://group-elf.vercel.app) was deployed on
+2026-12-20 after most of these runs; what was checked there is in §4.
 
 ## 1. Money: settle-up never loses a cent
 
@@ -12,6 +13,7 @@ The production deployment exists but has not been deployed or configured yet, so
 | `scripts/settle-proof.ts`: 10,000 random groups (2–8 people, up to 30 expenses each, amounts up to 1,000,000,000 minor units, random splits and deletions), fast-check seed `20261220` | 2026-12-20 | **10,000 / 10,000 pass, 0 minor units lost.** In every group: balances sum to 0, every transfer is a positive whole amount between two different people, the transfers clear every balance exactly, and there are at most n − 1 transfers. |
 | Payments saved, same 10,000 groups | 2026-12-20 | Paying back each person who paid for you would take **50,389** payments; GroupElf's settle-up needs **27,515** (45% fewer). Largest single saving: 8 people, 8 expenses, **35 payments → 7 transfers**. |
 | Unit suite (`npm test`, includes a 1,000-case version of the same property) | 2026-12-20 | 388 / 388 pass |
+| Unit suite, after moving tests to `tests/` | 2026-12-22 | 394 / 394 pass (27 files) |
 
 Reproduce: `npx vite-node scripts/settle-proof.ts 10000 20261220`.
 "Without GroupElf" counts one payment per (debtor, payer) pair across the expenses,
@@ -19,15 +21,19 @@ which is how a group settles when nobody nets the debts.
 
 ## 2. Agent: right action, no invented money
 
-`npm run eval` runs the 38 cases in `scripts/eval/evals.json` (19 English, 19 Vietnamese)
-against the real model through the Mastra gateway.
+`npm run eval` runs the 40 cases in `scripts/eval/evals.json` (20 English, 20 Vietnamese)
+against the real model through the Mastra gateway. Until 2026-12-20 it was a Convex action
+on dev; since 2026-12-22 it runs locally (`vite-node scripts/eval/evals.ts`) with the same
+agent code and the dev deployment's `AGENT_MODEL` and keys. The 2026-12-20 runs used
+38 cases (19 + 19); `getWishlist` (en20, vi20) was added after them.
 Tools are stubs during the eval; it scores which tool the model picked, its arguments,
 and whether every amount it passed is copied from the message.
 
 | Run | Date | Result |
 |---|---|---|
+| **Full 40-case eval, `mastra/anthropic/claude-haiku-5.5`** | 2026-12-22 | **40 / 40 right tool (100%), 37 / 40 right arguments (92.5%), 0 invented amounts, 0 model errors.** The 3 argument misses (vi07, vi08, vi20) all put the member's display name ("Mom", "Dad") where the message said "mẹ" / "bố"; both are aliases of those members, so the tool still resolves them. First model result for `getWishlist`: right tool in both languages (en20 also right arguments). Replies in this run come from stub tools that answer "Saved.", so replies like "couldn't pull up Mom's wishlist" are about the stub, not the product. |
 | **Full eval, `mastra/anthropic/claude-haiku-5.5` (the live model since 2026-12-20)** | 2026-12-20 | **38 / 38 right tool (100%), 36 / 38 right arguments (94.7%), 0 invented amounts, 0 model errors.** The 2 argument misses (vi07, vi08) translated the person's name ("mẹ" → "Mom", "Bố" → "Dad"); the tool still resolves both through member aliases. |
-| 40-case eval (adds 2 `getWishlist` cases), Haiku 5.5, after the changes below | 2026-12-20 | **Incomplete.** 23 cases ran: 23 / 23 right tool, 22 / 23 right arguments (vi08 again), 0 invented amounts. Then `402` again for the other 17, including both new `getWishlist` cases, so that tool has **no model result yet**. |
+| 40-case eval (adds 2 `getWishlist` cases), Haiku 5.5, after the changes below | 2026-12-20 | Superseded by the 2026-12-22 run. **Incomplete.** 23 cases ran: 23 / 23 right tool, 22 / 23 right arguments (vi08 again), 0 invented amounts. Then `402` again for the other 17, including both new `getWishlist` cases, so that tool has **no model result yet**. |
 | Full eval, `mastra/anthropic/claude-opus-5.5` | 2026-12-20 | **Incomplete.** The first 29 cases (en01–en15, vi01–vi14) ran: **29 / 29 right tool, 29 / 29 right arguments, 0 invented amounts.** After that the Mastra gateway returned `402 organization_budget_insufficient` for every call, so the last 9 cases (vi15, en16–en19, vi16–vi19: Secret Santa, Wrapped, gift ideas) have no result. |
 | Same 38 cases on `mastra/anthropic/claude-sonnet-5.5` | 2026-12-20 | **No result.** Every call got `402`: the remaining budget covers Haiku calls but not Sonnet or Opus. |
 | Single case en01 | 2026-12-19 | Right tool, right arguments, money quoted |
@@ -65,9 +71,9 @@ Found while measuring: an expense "split with everyone" is split among the 4 peo
 the chat (Grandma is on the board but not in the chat), and the model's reply then
 doubted the split ("the group has 5 members, so the split may be off"). The amounts were
 right. Fixed in code: the tool result now names who shares it and says Grandma is not in
-the chat (unit-tested); a live reply with the new wording has not been recorded yet
-because the gateway budget ran out. "What's on Mom's wishlist?" had no tool; `getWishlist`
-now exists (unit-tested, no live run yet).
+the chat (unit-tested). "What's on Mom's wishlist?" had no tool; `getWishlist` now exists
+(unit-tested). Both were later seen live on production (§4); the latency table above was
+not re-measured with them.
 
 ## 4. Features tried live (dev deployment, web channel)
 
@@ -81,6 +87,7 @@ now exists (unit-tested, no live run yet).
 | Gift ideas through Firecrawl web search (USD) | 2026-12-20 | Only 1 priced idea; replaced by shop search pages |
 | Simulated price drop on the demo board | 2026-12-20 | Shows −18% and labels it "Simulated price drop" |
 | Anchor Browser fallback | before 2026-12-20 (P4.3/P4.4 build) | **Not working**: `402 Insufficient credits balance` |
+| Production smoke check (web channel, Haiku 5.5), recorded in the hackathon.md log | 2026-12-20 | Demo board loads; "@elf what's on Mom's wishlist?" answered from the real list in **3.9 s** (one run); an expense reply named the 4 people sharing it |
 
 ## 5. Not tested live (honest limitations)
 
@@ -90,7 +97,8 @@ now exists (unit-tested, no live run yet).
   through Photon, voice notes from iMessage, and the private Secret Santa reveal have not
   been seen end to end (docs/07 §1, gates G1–G3, G5).
 - **Voice notes**: transcription code runs on the web path, but no live voice run has been recorded.
-- **Production**: not deployed.
+- **Production**: deployed 2026-12-20, but only the one smoke check in §4 was run there.
+  Latency (§3) and the eval (§2) were not measured on production.
 - **Supermemory, WorkOS, Composio**: planned, not wired. Gift ideas read facts from the
   local `memories` table instead of Supermemory.
 - **Gift ideas** depend on what the shop's search page shows; eBay titles can be cut off.
@@ -103,14 +111,8 @@ now exists (unit-tested, no live run yet).
 Not done by the assistant on purpose: deploying production and moving secrets are the
 owner's call, and the iMessage checks need a real phone in a real group.
 
-1. **Gateway budget**: top up at projects.mastra.ai, then `npm run eval` (40 cases) and
-   send "@elf what's on Mom's wishlist?" and "@elf I paid $20 for paper, split with
-   everyone" in the web demo to record the two Day 5 changes live.
-2. **Production**: set every variable listed in `convex/convex.config.ts` on prod
-   (`npx convex env set --prod NAME`; use a new `SENDER_HASH_SECRET` for prod, and
-   `AGENT_MODEL` `mastra/anthropic/claude-haiku-5.5` unless the budget allows Opus), deploy
-   with the Vercel build (`npx convex deploy --cmd 'npm run build'`, docs/04 §Hosting),
-   set `PUBLIC_APP_URL` to the Vercel URL, then `npx convex run --prod demo:seed`.
+1. ~~Gateway budget and the 40-case eval~~: done 2026-12-22 (§2).
+2. ~~Production deploy~~: done 2026-12-20 (§4 smoke check).
 3. **iMessage**: point the Photon webhook at `https://<prod>.convex.site/photon/webhook`
    and run the G1–G5 steps in docs/07 §4 (DM "hi", group "hello elf", a voice note,
    "@elf secret santa" then DM "santa"). Write each result into docs/07 §5.
