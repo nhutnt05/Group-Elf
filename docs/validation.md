@@ -95,6 +95,7 @@ not re-measured with them.
 | Production smoke check (web channel, Haiku 5.5), recorded in the hackathon.md log | 2026-12-20 | Demo board loads; "@elf what's on Mom's wishlist?" answered from the real list in **3.9 s** (one run); an expense reply named the 4 people sharing it |
 | Production browser test (Playwright, Chromium, https://group-elf.vercel.app demo chat), round 1 | 2026-12-22 | Landing: HTTP 200, no console errors, video present. Wish added; $84 split 4 ways; balances matched a hand check; Dad's wishlist read back; event on Sat Dec 26; unaddressed chatter got no reply; privacy command showed the new notice. **Bug:** the first example message added Emma's scarf a second time (same title, no link) |
 | Same, round 2 | 2026-12-22 | "add 1" with no list → told there is none; claiming a taken air fryer → "already taken"; Secret Santa drawn for 4 at $30; Wrapped card made; undo removed the $84. **Bug:** gift ideas for Dad returned no priced ideas: Firecrawl read eBay from Japan (prices in yen, dropped), the query said "gift gift", no price cap, and the Anchor fallback (out of credits) took ~70 s |
+| Supermemory on production (key set 2026-12-22, demo chat) | 2026-12-22 | "@elf remember that Emma loves jazz" → saved, `supermemoryId` set on the production row (Supermemory accepted it); "@elf what do you know about Emma?" → listed jazz plus the seeded facts. Each reply 11 s |
 | Voice note on production (Chromium fake mic playing a Windows TTS WAV, button held 5 s) | 2026-12-22 | Transcribed "At Elf, Leo wants a blue skateboard under $40." and added it to Leo's wishlist with a $40 budget; reply 18 s after release (includes upload), no console errors |
 | Fixes on dev, then the same steps | 2026-12-22 | Same scarf again → "already on her wishlist… didn't add it again". Firecrawl `location` US + eBay `_udhi` max price: 7 listings from the US, all under $40; gift ideas for Dad under $40 → list sent, "add 2" added a $7.99 item with a price watch. Anchor fallback now capped at 25 s |
 
@@ -158,8 +159,8 @@ Reproduce: `git clone --depth 1 https://github.com/waynesutton/buildbreak <dir>`
 - **Voice notes**: transcription code runs on the web path, but no live voice run has been recorded.
 - **Production**: deployed 2026-12-20, but only the one smoke check in §4 was run there.
   Latency (§3) and the eval (§2) were not measured on production.
-- **Supermemory**: on for **dev** since 2026-12-22 and checked live there (§4). Not set on
-  production yet. A fact becomes searchable in Supermemory about 10 s after it is saved, so
+- **Supermemory**: on for dev and production since 2026-12-22, checked live on both (§4).
+  "Forget me" against the real API has not been run. A fact becomes searchable in Supermemory about 10 s after it is saved, so
   the local `memories` table answers right away and Supermemory adds to it later.
 - **WorkOS, Composio**: planned, not wired.
 - **Gift ideas** depend on what the shop's search page shows; eBay titles can be cut off.
