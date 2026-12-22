@@ -71,6 +71,18 @@ describe("addWishlistItem → wishlist.add", () => {
     expect((await rows(t, "activity")).some((a) => a.icon === "🎁" && a.text.includes("Mom"))).toBe(true);
   });
 
+  test("the same wish again without a link is not added twice; the first keeps its link", async () => {
+    const t = newT();
+    const f = await family(t);
+    await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.linh, forMember: "Mom", title: "Red wool scarf", url: "https://tiki.vn/scarf" });
+    const again = await t.mutation(internal.wishlist.add, { groupId: f.groupId, speakerId: f.minh, forMember: "mẹ", title: "red wool scarf", budgetText: "600k" });
+    expect(again).toMatchObject({ ok: true });
+    expect(again.message).toContain("Already on the list");
+    const items = await rows(t, "wishlistItems");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ url: "https://tiki.vn/scarf", budgetMinor: 600_000 });
+  });
+
   test("“me” is the speaker", async () => {
     const t = newT();
     const f = await family(t);

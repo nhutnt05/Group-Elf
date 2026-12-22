@@ -26,6 +26,19 @@ type Call = { name: string; args: string; ok: boolean };
 
 type GiftWho = { currency: string; minorDigits: number; locale: "en" | "vi"; budgetMinor?: number; avoid: string[]; likes: string[] };
 
+/** Anchor fallback budget inside one chat reply (gift ideas). */
+const BROWSER_FALLBACK_MS = 25_000;
+
+async function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<T>((resolve) => (timer = setTimeout(() => resolve(fallback), ms)));
+  try {
+    return await Promise.race([p, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Shop URLs and outcomes only (never message text): enough to see why a search found nothing.
 const logOutcome = (tag: string, url: string, outcome: string) => console.log(`[gifts] ${tag} ${url.slice(0, 120)} → ${outcome}`);
 
@@ -39,7 +52,7 @@ async function giftIdeas(who: GiftWho, hint: string | undefined, budgetText: str
   if (shop) {
     const topics = searchQueries({ hint, likes: who.likes, locale: who.locale }).map((q) => q.replace(/ gift$/, ""));
     const { ideas, configured } = await findIdeasInShops({
-      urls: topics.map(shop.url),
+      urls: topics.map((q) => shop.url(q, who.budgetMinor)),
       budgetMinor: who.budgetMinor,
       avoid: who.avoid,
       read: async (url) => {
@@ -48,7 +61,12 @@ async function giftIdeas(who: GiftWho, hint: string | undefined, budgetText: str
         return r;
       },
       readWithBrowser: async (url) => {
-        const r = await scrapeListingWithBrowser(url, shop.host, who.currency, who.minorDigits);
+        // Capped: a slow or out-of-credit Anchor must not keep the family waiting a minute.
+        const r = await withTimeout(scrapeListingWithBrowser(url, shop.host, who.currency, who.minorDigits), BROWSER_FALLBACK_MS, {
+          ok: false as const,
+          reason: "browser fallback timed out",
+          configured: true,
+        });
         logOutcome("anchor", url, r.ok ? `${r.items.length} products` : r.reason.slice(0, 80));
         return r;
       },

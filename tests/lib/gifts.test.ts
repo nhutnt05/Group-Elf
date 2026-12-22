@@ -167,6 +167,11 @@ describe("shop search pages (Tiki shape seen live 2026-12-20)", () => {
     expect(readListing(null, "tiki.vn", "VND", 0, "firecrawl")).toEqual([]);
     expect(SHOP_SEARCH.VND.url("đọc sách")).toBe("https://tiki.vn/search?q=%C4%91%E1%BB%8Dc%20s%C3%A1ch");
     expect(SHOP_SEARCH.USD.url("books")).toBe("https://www.ebay.com/sch/i.html?_nkw=books%20gift&LH_BIN=1&LH_ItemCondition=1000");
+    // No "gift gift"; the budget becomes eBay's max price filter (whole dollars).
+    expect(SHOP_SEARCH.USD.url("gift")).toBe("https://www.ebay.com/sch/i.html?_nkw=gift&LH_BIN=1&LH_ItemCondition=1000");
+    expect(SHOP_SEARCH.USD.url("gift", 4000)).toBe("https://www.ebay.com/sch/i.html?_nkw=gift&LH_BIN=1&LH_ItemCondition=1000&_udhi=40");
+    expect(SHOP_SEARCH.USD.url("jazz", 2599)).toContain("_nkw=jazz%20gift&LH_BIN=1&LH_ItemCondition=1000&_udhi=25");
+    expect(SHOP_SEARCH.USD.url("jazz", 50)).not.toContain("_udhi");
     expect(readListing({ products: [{ title: "Vinyl", price: "$19.99", url: "https://www.ebay.com/itm/1" }] }, "ebay.com", "USD", 2, "firecrawl")[0]).toMatchObject({ priceMinor: 1_999 });
   });
 

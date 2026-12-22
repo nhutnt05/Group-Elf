@@ -281,6 +281,7 @@ Implementation notes (Day 2 / P2.1): parsing is `lib/text.ts parseCommand`; the 
 - `gifts.context` (internal query): resolves the person, parses the budget with lib/money, reads facts from `memories` (agent/process.ts merges Supermemory recall, docs/03 §5) → `avoid` / `likes` terms (`lib/gifts.ts`).
 - `gifts.save`: stores the list, sends the numbered list written by code (`ideasText`), logs "N gift ideas found for X" (no prices, no products).
 - `gifts.pick({n})`: idea n of the latest list if under 24 h old; the `addSuggestedGift` tool then calls `wishlist.add` with the scraped price, so the new wish starts with a price watch.
+- `wishlist.add` dedupe (same member, open items): same link → "Already on the list"; a link for a wish already there without one → the link is added to it ("Added the link to"); no link and a matching title (`sameWish`) → "Already on the list", and the existing link and budget are kept (a missing budget is filled in).
 - `demo.seed` adds 3 facts (Emma: likes music and books, allergic to wool; Mom: likes gardening).
 
 ### 7c. Family Wrapped (implemented Day 4 / P4.3, `convex/wrapped.ts`, `convex/wrappedRun.ts`)

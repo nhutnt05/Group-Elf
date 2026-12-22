@@ -16,6 +16,18 @@ import { LISTING_PROMPT, LISTING_SCHEMA, type ListingResult, readListing } from 
 
 export const FIRECRAWL_TIMEOUT_MS = 25_000;
 
+/**
+ * Read shop pages from the group's own country. Without it Firecrawl's browser
+ * can sit anywhere: seen live 2026-12-22, eBay showed every price in yen
+ * ("1,047 円") and no USD price could be read. SDK 4.61 ScrapeOptions
+ * `location: { country, languages }` (https://docs.firecrawl.dev/features/scrape).
+ */
+export function locationFor(currency: string): { country: string; languages: string[] } | undefined {
+  if (currency === "USD") return { country: "US", languages: ["en-US"] };
+  if (currency === "VND") return { country: "VN", languages: ["vi-VN"] };
+  return undefined;
+}
+
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
 
 /**
@@ -38,6 +50,7 @@ export async function scrapeProduct(
       onlyMainContent: true,
       timeout: FIRECRAWL_TIMEOUT_MS,
       maxAge: opts.maxAgeMs ?? SCRAPE_MAX_AGE_MS,
+      location: locationFor(currency),
     });
     if (doc.json === undefined) return { ok: false, source: "firecrawl", reason: "no JSON in the response", configured: true };
     return { ok: true, source: "firecrawl", product: normalizeProduct(doc.json, currency, minorDigits) };
@@ -63,6 +76,7 @@ export async function scrapeListing(url: string, shopHost: string, currency: str
       onlyMainContent: true,
       timeout: LISTING_TIMEOUT_MS,
       maxAge: SCRAPE_MAX_AGE_MS,
+      location: locationFor(currency),
     });
     if (doc.json === undefined) return { ok: false, reason: "no JSON in the response", configured: true };
     return { ok: true, source: "firecrawl", items: readListing(doc.json, shopHost, currency, minorDigits, "firecrawl") };

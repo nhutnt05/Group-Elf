@@ -83,18 +83,22 @@ export const add = internalMutation({
     const forMember = (await ctx.db.get("members", who.id))!;
     const speaker = await ctx.db.get("members", args.speakerId);
 
-    // A link for a wish that is already on the list is attached to it, not added twice.
+    // A link for a wish that is already on the list is attached to it, not added
+    // twice; the same wish said again without a link is not added twice either.
     const live = who.created ? [] : await liveItems(ctx, group._id, who.id);
     const existing =
-      (url && live.find((i) => i.url === url)) || (url && live.find((i) => !i.url && sameWish(i.title, title))) || undefined;
+      (url && live.find((i) => i.url === url)) ||
+      (url && live.find((i) => !i.url && sameWish(i.title, title))) ||
+      (!url && live.find((i) => sameWish(i.title, title))) ||
+      undefined;
 
     let itemId: Id<"wishlistItems">;
     let verb: string;
     if (existing) {
       itemId = existing._id;
-      verb = existing.url === url ? "Already on the list" : "Added the link to";
+      verb = !url || existing.url === url ? "Already on the list" : "Added the link to";
       await ctx.db.patch("wishlistItems", itemId, {
-        url,
+        ...(url ? { url } : {}),
         ...(budgetMinor !== undefined && existing.budgetMinor === undefined ? { budgetMinor } : {}),
       });
     } else {

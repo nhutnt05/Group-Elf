@@ -65,10 +65,18 @@ export function productScore(url: string): number {
  * gives real candidates (seen live 2026-12-20: Tiki search → 8 products with
  * price and product link in ~30 s). Only VND has a shop wired so far.
  */
-export const SHOP_SEARCH: Record<string, { host: string; url: (q: string) => string }> = {
+export const SHOP_SEARCH: Record<string, { host: string; url: (q: string, budgetMinor?: number) => string }> = {
   VND: { host: "tiki.vn", url: (q) => `https://tiki.vn/search?q=${encodeURIComponent(q)}` },
   // New items, fixed price ("Buy It Now"): a price on the page is a price you can pay.
-  USD: { host: "ebay.com", url: (q) => `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(`${q} gift`)}&LH_BIN=1&LH_ItemCondition=1000` },
+  // `_udhi` = eBay's max price (whole dollars), so the page lists things within the
+  // budget. Seen live 2026-12-22 (read from the US): "gift" without it → 6 priced
+  // products, none under $40; with `_udhi=40` → 7, all under $40.
+  USD: {
+    host: "ebay.com",
+    url: (q, budgetMinor) =>
+      `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(/gift/i.test(q) ? q : `${q} gift`)}&LH_BIN=1&LH_ItemCondition=1000` +
+      (budgetMinor !== undefined && budgetMinor >= 100 ? `&_udhi=${Math.floor(budgetMinor / 100)}` : ""),
+  },
 };
 
 export const LISTING_SCHEMA = {

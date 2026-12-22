@@ -15,6 +15,7 @@ the Convex **dev** deployment (`enduring-mole-399`). Production
 | Unit suite (`npm test`, includes a 1,000-case version of the same property) | 2026-12-20 | 388 / 388 pass |
 | Unit suite, after moving tests to `tests/` | 2026-12-22 | 394 / 394 pass (27 files) |
 | Unit suite, after Supermemory, the pilot counts and the typing indicator | 2026-12-22 | 408 / 408 pass (30 files) |
+| Unit suite, after the wishlist dedupe and gift search fixes | 2026-12-22 | 409 / 409 pass (30 files) |
 
 Reproduce: `npx vite-node scripts/settle-proof.ts 10000 20261220`.
 "Without GroupElf" counts one payment per (debtor, payer) pair across the expenses,
@@ -92,6 +93,10 @@ not re-measured with them.
 | Supermemory API, SDK v5 directly (throwaway namespace) | 2026-12-22 | `add` queued in 1.1 s; `search` found the fact ~11 s later (0 results at ~4 s); each search 0.9–2.4 s; `namespaces.delete` → `deleted`, then search → 0 results |
 | Supermemory through the agent, web chat on dev (Haiku 5.5) | 2026-12-22 | "@elf remember that Emma loves jazz" → saved locally and in Supermemory (`supermemoryId` set). "@elf Emma wants a wool sweater" → added, reply carried the code-written heads-up about her wool allergy. "@elf what do you know about Emma?" → listed the new and the seeded facts. "Forget me" against the real API: not run (namespace delete itself checked above) |
 | Production smoke check (web channel, Haiku 5.5), recorded in the hackathon.md log | 2026-12-20 | Demo board loads; "@elf what's on Mom's wishlist?" answered from the real list in **3.9 s** (one run); an expense reply named the 4 people sharing it |
+| Production browser test (Playwright, Chromium, https://group-elf.vercel.app demo chat), round 1 | 2026-12-22 | Landing: HTTP 200, no console errors, video present. Wish added; $84 split 4 ways; balances matched a hand check; Dad's wishlist read back; event on Sat Dec 26; unaddressed chatter got no reply; privacy command showed the new notice. **Bug:** the first example message added Emma's scarf a second time (same title, no link) |
+| Same, round 2 | 2026-12-22 | "add 1" with no list → told there is none; claiming a taken air fryer → "already taken"; Secret Santa drawn for 4 at $30; Wrapped card made; undo removed the $84. **Bug:** gift ideas for Dad returned no priced ideas: Firecrawl read eBay from Japan (prices in yen, dropped), the query said "gift gift", no price cap, and the Anchor fallback (out of credits) took ~70 s |
+| Voice note on production (Chromium fake mic playing a Windows TTS WAV, button held 5 s) | 2026-12-22 | Transcribed "At Elf, Leo wants a blue skateboard under $40." and added it to Leo's wishlist with a $40 budget; reply 18 s after release (includes upload), no console errors |
+| Fixes on dev, then the same steps | 2026-12-22 | Same scarf again → "already on her wishlist… didn't add it again". Firecrawl `location` US + eBay `_udhi` max price: 7 listings from the US, all under $40; gift ideas for Dad under $40 → list sent, "add 2" added a $7.99 item with a price watch. Anchor fallback now capped at 25 s |
 
 ## Judge visibility check
 
